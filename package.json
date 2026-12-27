@@ -33,6 +33,10 @@
     "indexer:reconcile": "node --env-file=.env --env-file=.env.phase3 backend/dist/reconcile-main.js",
     "report:store": "node --env-file=.env --env-file=.env.phase3 backend/dist/report-main.js",
     "demo:api": "node --env-file=.env.phase3 scripts/phase3-demo.mjs",
-    "test:phase3": "npm run build --workspace @ledgershield/backend && node --env-file=.env --env-file=.env.phase3 --test tests/phase3/*.test.mjs"
+    "test:phase3": "npm run build --workspace @ledgershield/backend && node --env-file=.env --env-file=.env.phase3 --test tests/phase3/*.test.mjs",
+    "ml:worker": "node --env-file=.env --env-file=.env.phase3 --env-file=.env.ml backend/dist/ml-worker-main.js",
+    "ml:status": "node --env-file=.env --env-file=.env.phase3 backend/dist/ml-worker-main.js --status",
+    "demo:ml": "node --env-file=.env --env-file=.env.phase3 --env-file=.env.ml scripts/demo-ml.mjs",
+    "test:phase4b": "npm run build --workspace @ledgershield/backend && node --env-file=.env --env-file=.env.phase3 --env-file=.env.ml --test tests/phase4b/*.test.mjs"
   }
 }

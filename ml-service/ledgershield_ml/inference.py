@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from hmac import compare_digest
 from importlib.metadata import version
 from pathlib import Path
+from time import perf_counter
 
 import joblib
 import numpy as np
@@ -33,10 +34,13 @@ class LocalModel:
 
     def assess(self, request: AssessmentRequest, assessor: Organization):
         payment, cutoff = request.payment, request.reservationPosition
+        started = perf_counter()
         graph = TemporalGraph.from_history(request.history, cutoff, payment.paymentId)
         features = FeatureView(graph, payment, cutoff).features(self.schema)
         row = np.asarray([[features[name] for name in self.feature_order]], dtype=np.float64)
+        extracted = perf_counter()
         score = int(probability_to_scores(self.estimator.predict_proba(row)[0, 1]))
+        predicted = perf_counter()
         report = {
             "format": "ledgershield-report-v1", "payment": payment.model_dump(), "assessorMSP": assessor,
             "score": score, "modelVersion": self.version, "modelDigest": self.digest,
@@ -59,7 +63,9 @@ class LocalModel:
             indicators.append("No listed context indicators were observed in the supplied history.")
         return {"riskScore": score, "modelVersion": self.version, "modelDigest": self.digest,
                 "featureSchemaVersion": self.schema, "ledgerCutoff": cutoff.model_dump(), "features": features,
-                "observedIndicators": indicators, "assessmentReport": report, "reportHash": report_digest(report)}
+                "observedIndicators": indicators, "assessmentReport": report, "reportHash": report_digest(report),
+                "timings": {"featureExtractionMs": (extracted - started) * 1000,
+                            "predictionMs": (predicted - extracted) * 1000}}
 
 
 def load_bundle(directory: Path, trusted_sha256: str) -> LocalModel:

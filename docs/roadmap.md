@@ -9,7 +9,7 @@
 | 3 | Index valid Fabric blocks into PostgreSQL, expose scoped REST APIs, and add report integrity and settled-edge queries. | Verify backfill, replay, checkpoint recovery, the HTTP payment lifecycle, tamper detection and ledger-order cutoffs. |
 | 4 | Add reviewer and regulator views, hold alerts, review actions, tracing and audit lookup. Prepare demo and academic report. | An end-to-end demonstration covers all eight core features, including unauthorized access checks and both final outcomes for held payments. Publish a reproducible synthetic evaluation protocol and record known limitations. |
 
-Phase 4A converts historical settled edges into repeatable NetworkX features, compares two Random Forests on synthetic data and prepares local inference. Phase 4B will retrieve complete reservation-time history for each bank and submit verified report hashes through the enrolled assessor identities.
+Phase 4A compares two Random Forests with temporal NetworkX features on synthetic data. Phase 4B adds reservation-time history retrieval, durable assessment jobs, hash-bound reports and two authenticated Fabric attestations. The next milestone is the reviewer and regulator dashboard, followed by wider synthetic evaluation and operational measurement.
 
 ## Optional four-week research extension
 

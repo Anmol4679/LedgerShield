@@ -29,7 +29,7 @@ export interface SettledEdge {
 }
 
 // Internal graph reader. Use a strict ledger cutoff before a candidate payment's reservation.
-export async function settledEdges(pool: Pool, input: z.input<typeof window>): Promise<SettledEdge[]> {
+export async function settledEdges(pool: Pick<Pool, "query">, input: z.input<typeof window>): Promise<SettledEdge[]> {
   const f = window.parse(input);
   const result = await pool.query<SettledEdge>(`SELECT payment_id AS "paymentId",sender_account_id AS "senderAccountId",
     receiver_account_id AS "receiverAccountId",sender_msp AS "senderMSP",receiver_msp AS "receiverMSP",

@@ -19,7 +19,7 @@ for (const scenario of [
   { name: "Held then approved by both banks", scores: [1500, 6000], reviews: [[1,"APPROVE"],[2,"APPROVE"]], terminal: "SETTLED" },
   { name: "Held then rejected", scores: [8000, 7600], reviews: [[2,"REJECT"]], terminal: "REJECTED" },
 ]) {
-  const prefix = `syn-api-${randomUUID().replaceAll("-", "").slice(0, 16)}`;
+  const prefix = `syn-bootstrap-api-${randomUUID().replaceAll("-", "").slice(0, 16)}`;
   const senderAccountId = `${prefix}-a`;
   const receiverAccountId = `${prefix}-b`;
   const paymentId = `${prefix}-pay`;
@@ -27,7 +27,7 @@ for (const scenario of [
   await write(1, "account-admin", "/accounts", { accountId: senderAccountId, openingBalancePaise: "100000" });
   await write(2, "account-admin", "/accounts", { accountId: receiverAccountId, openingBalancePaise: "25000" });
   const reserved = await write(1, "payment-operator", "/payments", {
-    paymentId, senderAccountId, receiverAccountId, amountPaise: "30000",
+    paymentId, senderAccountId, receiverAccountId, amountPaise: "30000", assessmentMode: "bootstrap",
   });
   const steps = [{ state: "AWAITING_ASSESSMENTS", ...reserved }];
   const waitFor = (status) => until(() => api(1, "reviewer", base),

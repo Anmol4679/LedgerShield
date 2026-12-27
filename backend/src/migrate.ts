@@ -47,6 +47,8 @@ try {
       GRANT USAGE ON SCHEMA ledgershield_offchain TO ledgershield_api;
       GRANT SELECT, INSERT ON ledgershield_offchain.assessment_reports TO ledgershield_api;
       GRANT SELECT, INSERT, UPDATE ON ledgershield_offchain.api_submissions TO ledgershield_api;
+      GRANT SELECT, INSERT ON ledgershield_offchain.assessment_enrollments, ledgershield_offchain.ml_prepared_reports TO ledgershield_api;
+      GRANT SELECT, INSERT, UPDATE ON ledgershield_offchain.ml_jobs, ledgershield_offchain.ml_worker_status TO ledgershield_api;
     `);
   });
   console.log(`LedgerShield migrations verified for ${schema}.`);

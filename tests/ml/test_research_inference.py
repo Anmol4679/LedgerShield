@@ -72,7 +72,8 @@ class InferenceTests(unittest.IsolatedAsyncioTestCase):
         request = AssessmentRequest.model_validate(self.payload)
         bank = request.payment.senderMSP
         response = self.model.assess(request, bank)
-        self.assertEqual(response, self.model.assess(request, bank))
+        self.assertEqual({k: v for k, v in response.items() if k != "timings"},
+                         {k: v for k, v in self.model.assess(request, bank).items() if k != "timings"})
         self.assertTrue(0 <= response["riskScore"] <= 10_000)
         self.assertEqual(response["modelDigest"], self.pin)
         self.assertEqual(response["ledgerCutoff"], self.payload["reservationPosition"])

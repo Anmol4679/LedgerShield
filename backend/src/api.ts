@@ -10,6 +10,7 @@ import type { Principal, Role } from "./http-auth.js";
 import { checkpoint } from "./projection.js";
 import { decision, digest, id, identifier, paise, payment, positivePaise, reason, score, state, timestamp } from "./records.js";
 import type { Account, Payment } from "./records.js";
+import { attachMlReads } from "./ml-routes.js";
 import { submissionResponse, submitOnce } from "./submissions.js";
 
 const paging = {
@@ -23,7 +24,8 @@ const paymentFilters = z.strictObject({ ...paging, q: search, direction: directi
 const accountFilters = z.strictObject({ ...paging, q: search });
 const alertFilters = z.strictObject({ ...paging, status: z.enum(["HOLD", "SETTLED", "REJECTED"]).optional() });
 const pageOnly = z.strictObject(paging);
-const paymentBody = z.strictObject({ paymentId: id, senderAccountId: id, receiverAccountId: id, amountPaise: positivePaise });
+const paymentBody = z.strictObject({ paymentId: id, senderAccountId: id, receiverAccountId: id, amountPaise: positivePaise,
+  assessmentMode: z.enum(["ml","bootstrap"]).optional() });
 const accountBody = z.strictObject({ accountId: id, openingBalancePaise: paise });
 const assessmentBody = z.strictObject({
   paymentCreationTransactionId: digest, score, modelVersion: identifier, modelDigest: digest, reportHash: digest,
@@ -150,6 +152,12 @@ export function createApi({ pool, env, readCommitCode }: ApiOptions) {
     const p = page(filters);
     const result = await pool.query(`SELECT a.payment_id AS "paymentId",hold_transaction_id AS "holdTransactionId",
       hold_block AS "holdBlock",risk_scores AS "riskScores",a.status,resolution_transaction_id AS "resolutionTransactionId",
+      sender_account_id AS "senderAccountId",receiver_account_id AS "receiverAccountId",
+      COALESCE((SELECT jsonb_agg(jsonb_build_object('bank',j.msp,'state',j.state,
+        'modelVersion',m.report->>'modelVersion','reportHash',m.report_hash,
+        'observedIndicators',m.observed_indicators,'assessmentTransactionId',j.assessment_tx) ORDER BY j.msp)
+        FROM ledgershield_offchain.ml_jobs j JOIN ledgershield_offchain.ml_prepared_reports m USING(channel,payment_id,msp)
+        WHERE j.channel=a.channel AND j.payment_id=a.payment_id),'[]'::jsonb) AS "mlAssessments",
       opened_at AS "openedAt" FROM fraud_alerts a JOIN payments p USING(channel,payment_id)
       WHERE a.channel=$1 AND ${participant} AND ($3::text IS NULL OR a.status=$3)
       ORDER BY opened_at DESC,a.payment_id LIMIT $4 OFFSET $5`,
@@ -167,6 +175,8 @@ export function createApi({ pool, env, readCommitCode }: ApiOptions) {
     response.json({ byStatus: result.rows });
   });
 
+  attachMlReads(api, pool, visiblePayment);
+
   function write(path: string, role: Role, transaction: string,
     args: (value: unknown, paymentId?: string) => string[], hasPayment = false) {
     api.post(path, async (request, response) => {
@@ -175,9 +185,17 @@ export function createApi({ pool, env, readCommitCode }: ApiOptions) {
       const key = requestKeySchema.parse(request.get("idempotency-key"));
       const paymentId = hasPayment ? id.parse(request.params.id) : undefined;
       const parameters = args(request.body, paymentId);
+      const mode = transaction === "InitiatePayment" ? paymentBody.parse(request.body).assessmentMode : undefined;
+      if (mode === "ml" && (env ?? process.env).LS_ML_AUTOMATION !== "1") {
+        throw new HttpError(503,"ML_AUTOMATION_DISABLED","Automatic synthetic assessments are disabled.");
+      }
+      if (mode && !parameters[0].startsWith(mode === "ml" ? "syn-ml-" : "syn-bootstrap-")) {
+        throw new HttpError(400,"FIXTURE_PREFIX_REQUIRED","Use the synthetic payment prefix for the selected assessment mode.");
+      }
       const bank = await connectBank(actor.org, actor.role);
       try {
-        const mutation = { name: transaction, args: parameters, beforeSubmit: paymentId ? async () => {
+        const mutation = { name: transaction, args: parameters,
+          enrollment: mode ? { paymentId: parameters[0], mode } : undefined, beforeSubmit: paymentId ? async () => {
           let value: unknown;
           try { value = await bank.evaluate("GetPayment", paymentId); }
           catch (error) {
@@ -189,6 +207,14 @@ export function createApi({ pool, env, readCommitCode }: ApiOptions) {
           const current = payment.parse(value);
           if (current.senderMSP !== actor.msp && current.receiverMSP !== actor.msp) {
             throw new HttpError(403, "PARTICIPANT_REQUIRED", "Only a participating bank may perform this action.");
+          }
+          if (transaction === "SubmitRiskAssessment") {
+            const { rows: [registered] } = await pool.query<{ mode: string }>(
+              "SELECT mode FROM ledgershield_offchain.assessment_enrollments WHERE channel=$1 AND reservation_tx=$2 AND payment_id=$3",
+              [CHANNEL,current.creationTransactionId,paymentId]);
+            if (registered?.mode !== "bootstrap") {
+              throw new HttpError(403,"MANUAL_ASSESSMENT_DISABLED","Manual scores are restricted to explicit synthetic bootstrap fixtures.");
+            }
           }
         } : undefined };
         const outcome = await submitOnce(pool, bank, actor.name, key, mutation, readCommitCode);

@@ -20,6 +20,8 @@ Phase 3 indexes validated Fabric blocks into PostgreSQL and exposes authenticate
 
 Phase 4A adds an offline temporal graph experiment and a loopback inference API. The experiment compares transaction-only and graph-enhanced Random Forests on a reproducible synthetic dataset. [Phase 4A research report and reproduction commands](docs/phase4a-research.md)
 
+Phase 4B connects opt-in synthetic reservations to the pinned graph model through a durable assessment worker. Each bank stores a verified report before attesting with its own Fabric identity. The demonstration exercises settlement, hold, review, inference interruption and report integrity. [Phase 4B setup and demo](docs/development-setup.md#phase-4b-live-assessments)
+
 - [Development setup](docs/development-setup.md) covers installation, startup, shutdown, checks and pgAdmin.
 - [Architecture](docs/architecture.md) defines ledger authority, organization identities and payment transitions.
 - [Roadmap](docs/roadmap.md) sets weekly milestones and evaluation criteria.

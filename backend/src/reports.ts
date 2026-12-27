@@ -4,7 +4,7 @@ import { position } from "./graph.js";
 import { digest, id, identifier, org, positivePaise, score, timestamp } from "./records.js";
 import type { RiskAssessment } from "./records.js";
 
-const paymentTerms = z.strictObject({
+export const paymentTerms = z.strictObject({
   paymentId: id, creationTransactionId: digest,
   createdAt: timestamp.and(z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{9}Z$/)),
   senderAccountId: id, receiverAccountId: id, senderMSP: org, receiverMSP: org,

@@ -191,12 +191,12 @@ test("Phase 3 with real Fabric, PostgreSQL and authenticated HTTP", { timeout: 3
 
   await t.test("authorized API writes settle, hold, dual-approve and reject with auditable projections", async () => {
     for (const suffix of ["low", "approved", "rejected"]) {
-      const prefix = `syn-http-${tag}-${suffix}`;
+      const prefix = `syn-bootstrap-http-${tag}-${suffix}`;
       const senderAccountId = `${prefix}-a`, receiverAccountId = `${prefix}-b`, paymentId = `${prefix}-pay`;
       const path = `/payments/${paymentId}`;
       await send(1, "account-admin", "/accounts", { accountId: senderAccountId, openingBalancePaise: "100000" });
       await send(2, "account-admin", "/accounts", { accountId: receiverAccountId, openingBalancePaise: "25000" });
-      await send(1, "payment-operator", "/payments", { paymentId, senderAccountId, receiverAccountId, amountPaise: "30000" });
+      await send(1, "payment-operator", "/payments", { paymentId, senderAccountId, receiverAccountId, amountPaise: "30000", assessmentMode: "bootstrap" });
       const reserved = await waitFor(path, (value) => value.status === "AWAITING_ASSESSMENTS");
       const initialHistory = await api(1, "reviewer", `${path}/history`);
       const cutoff = initialHistory.body.items[0];
@@ -258,7 +258,7 @@ test("Phase 3 with real Fabric, PostgreSQL and authenticated HTTP", { timeout: 3
         assert.equal(found[0].resolutionTransactionId, audit.body.items.at(-1).transactionId);
       }
     }
-    const list = await api(1, "reviewer", `/payments?limit=1&q=syn-http-${tag}&status=SETTLED&direction=outgoing`);
+    const list = await api(1, "reviewer", `/payments?limit=1&q=syn-bootstrap-http-${tag}&status=SETTLED&direction=outgoing`);
     assert.equal(list.body.items.length, 1);
     assert.equal(list.body.page.nextOffset, 1);
     const status = await api(1, "reviewer", "/ledger/status");

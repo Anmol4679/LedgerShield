@@ -26,11 +26,13 @@ Account and payment lists, history, and alerts accept `limit` (1–100, default 
 | Method and path | Role | Required fields |
 | --- | --- | --- |
 | POST `/accounts` | `account-admin` | `accountId`, `openingBalancePaise` |
-| POST `/payments` | `payment-operator` | `paymentId`, `senderAccountId`, `receiverAccountId`, `amountPaise` |
-| POST `/payments/:id/assessments` | `risk-assessor` of a participating bank | `paymentCreationTransactionId`, integer `score` (0–10,000), `modelVersion`, lowercase SHA-256 hex `modelDigest` and `reportHash` |
+| POST `/payments` | `payment-operator` | `paymentId`, `senderAccountId`, `receiverAccountId`, `amountPaise`. Optional `assessmentMode` enrolls an explicit fixture. |
+| POST `/payments/:id/assessments` | `risk-assessor` of a participating bank, for enrolled bootstrap fixtures | `paymentCreationTransactionId`, integer `score` (0–10,000), `modelVersion`, lowercase SHA-256 hex `modelDigest` and `reportHash` |
 | POST `/payments/:id/reviews` | `reviewer` of a participating bank | `decision` and `reasonCode` |
 
 Use synthetic `syn-` identifiers and canonical decimal strings for paise. Decision and reason codes are listed in the [contract protocol](architecture.md#risk-and-review-protocol).
+
+`assessmentMode: "ml"` requires a `syn-ml-` payment ID and `LS_ML_AUTOMATION=1` on the API. `assessmentMode: "bootstrap"` requires a `syn-bootstrap-` payment ID and allows explicit synthetic scores for history construction. Omitting the mode creates a reservation without an assessment enrollment. The API refuses manual scores for automatic payments. Previously pending reservations have no enrollment.
 
 | HTTP result | Meaning |
 | --- | --- |
@@ -61,3 +63,12 @@ The report format is `ledgershield-report-v1`. Hash the UTF-8 bytes of compact J
 Feature entries have distinct ASCII names and sort in ascending ASCII order. Contribution values are bounded signed integers in millionths. The block number is a decimal string, the position and score are integers, and the payment timestamp retains nine fractional digits in UTC. Hashes use lowercase hexadecimal. Shared vectors under `tests/fixtures/` cover both implementations.
 
 Use `npm run report:store -- /path/to/report.json` to verify a supplied report against the corresponding Fabric assessment and save it in the separate off-chain schema. The command verifies both report and immutable payment binding. An evidence digest verifies the integrity of a matching report. Model accuracy and honest inference require separate validation. Historical assessments without matching report content remain metadata-only.
+
+## Live ML reports and dashboard reads
+
+- `GET /payments/:id/risk-reports` returns each bank's job state, observed indicators, timing, canonical report, hash and live verification against the corresponding Fabric assessment. The caller must be a participant. `PENDING` awaits work, `PREPARED` preserves the report, `SUBMITTED` awaits confirmation, and `VERIFIED` records a matched attestation. `FAILED` and `CONFLICT` expose bounded retry exhaustion or integrity and identity problems.
+- `GET /payments/:id/graph` returns reservation-time settled edges involving a candidate endpoint and the caller's bank. The report's input digest instead covers the complete authorized consortium context used by the worker.
+- `GET /alerts` includes endpoint IDs and the last recorded ML report verification state, model version, observed indicators and relevant transaction IDs alongside scores and payment status. Use the report endpoint for a fresh integrity check.
+- `GET /ml/status` is reviewer-only and returns aggregate job counts, the latest worker heartbeat and eligible reservations waiting for an indexer.
+
+The worker first verifies the FastAPI report using the v1 serializer. It then sets the explanation method to `ctx-observed-v1-` plus the unpadded base64url SHA-256 of the UTF-8 JSON array `[contextDigest, observedIndicators]`. The input digest is SHA-256 over the exact UTF-8 JSON request bytes. The canonical report keeps its existing v1 shape, with the observation commitment in the method and an empty per-feature contribution array. The returned indicators describe context and are separate from individual feature attribution.

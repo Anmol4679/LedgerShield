@@ -89,7 +89,10 @@ flowchart LR
     Indexer -->|Atomic block and checkpoint transaction| PG["PostgreSQL projection"]
     PG -->|Principal-scoped reads| API["Express REST API"]
     API -->|Authenticated proposals and commit status| Fabric
-    API -.->|Phase 4B historical context| ML["Phase 4A loopback ML service"]
+    PG -->|Validated reservations and cutoff history| Worker["Phase 4B assessment worker"]
+    Worker -->|Bank-authenticated context| ML["Loopback graph inference"]
+    Worker -->|Canonical report before submission| PG
+    Worker -->|Two individually authenticated attestations| Fabric
     API --> React["Future React dashboard"]
 ~~~
 
@@ -107,4 +110,14 @@ Assessment reports and API submission records use a separate off-chain schema. A
 
 The Python service accepts a candidate reservation and authenticated, caller-supplied history in the settled-edge query format. Its NetworkX multigraph preserves each settled payment as a parallel edge where applicable. A candidate's reservation position is the exclusive cutoff. The scorer also excludes the candidate's own ID and excludes forward-dated settlements from lookback windows. Signed timestamps define window membership and ledger positions determine which records had committed.
 
-FastAPI binds inference requests to a local bank credential and checks candidate participation. Context provenance and completeness depend on the trusted caller in Phase 4A. The service loads an operator-selected local model only after verifying its independently configured digest and feature schema. Inference returns its score, metadata, feature values, observed indicators, and the hash of a Phase 3-compatible assessment report. Fabric state and the operational threshold stay under the existing chaincode. [Experiment, API and trust assumptions](phase4a-research.md)
+FastAPI binds inference requests to a local bank credential and checks candidate participation. The service loads an operator-selected local model only after verifying its independently configured digest and feature schema. Inference returns its score, metadata, feature values, observed indicators, and the hash of a Phase 3-compatible assessment report. [Experiment, API and trust assumptions](phase4a-research.md)
+
+## Phase 4B live assessments
+
+The payment API records synthetic opt-in alongside the reserved Fabric transaction ID in the idempotency transaction. The worker schedules one job per participating MSP only for a matching projected reservation beyond which the indexer checkpoint has advanced. It then obtains the valid reservation from the Fabric block, checks the immutable payment terms, and reads the complete 24-hour graph input in a read-only Repeatable Read snapshot. Pages use strict settlement-position order and the reservation cutoff. The signed timestamps filter the exact window after a slightly wider SQL scan handles timestamp rounding. Final-position, forward-dated, canceled and self edges are excluded. A context over the model's 5,000-edge limit fails visibly. [PostgreSQL snapshot semantics](https://www.postgresql.org/docs/16/transaction-iso.html)
+
+Each bank uses its own existing CA-backed assessor and loopback inference credential. Both bank jobs use the shared locally pinned forest and authorized consortium history. Separate authenticated approvals and assessments establish signer identity. Statistical model independence and separate physical infrastructure would require a different deployment. The pinned model was evaluated on synthetic panels and misses a substantial fraction of suspicious labels at the illustrative 6,000 threshold. Reviewers receive observed indicators and simulated alerts.
+
+Workers serialize local job attempts using a PostgreSQL advisory lock. Unique rows prevent duplicate scheduling. The worker verifies the inference report, adds a commitment to the exact input digest and ordered observations, and archives its canonical UTF-8 text before creating an attestation proposal. A transaction ID is recorded durably before submission. Unknown outcomes are resolved using the recorded ID and authoritative assessment reads. An exact on-chain match completes the job, and a conflicting assessment pauses it for inspection. After a confirmed MVCC conflict or a failed endorsement, a new proposal can reuse the immutable prepared report. Recoverable failures back off with a retry limit. Fabric remains authoritative for the payment and balances. [Fabric commit and validation](https://hyperledger-fabric.readthedocs.io/en/release-2.5/gateway.html) · [PostgreSQL advisory locks](https://www.postgresql.org/docs/16/explicit-locking.html)
+
+The checkpoint and the matching reservation hash establish the indexed prefix boundary. Projection rows remain a trusted derived read model and can be checked using reconciliation or an independent replay. The report hash establishes integrity for the canonical report and its context and observation digests. Model accuracy and faithful execution require separate evidence. The academic demo uses synthetic payments and existing local identities.

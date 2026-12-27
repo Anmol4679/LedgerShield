@@ -201,3 +201,45 @@ The Fabric Gateway protobuf implementation uses JavaScript numbers for block del
 ## Phase 4A experiment and inference
 
 Use the existing CPython 3.14 virtual environment and the updated hash-locked requirements. The experiment runs offline under `.phase4a/`. The [research report](phase4a-research.md#reproduce) shows how to generate the dataset, train and compare the models, test inference, and start the digest-pinned service on the same loopback port 8000.
+
+## Phase 4B live assessments
+
+Use the locally generated Phase 4A graph bundle and bank tokens. Run the additive migration and verify the installed definition from the repository root.
+
+~~~bash
+npm run db:migrate
+bash scripts/fabric/network.sh query
+npm run indexer:reconcile
+~~~
+
+Start the indexer in its own terminal if it has stopped.
+
+~~~bash
+npm run indexer:start
+~~~
+
+Start the backend in another terminal with explicit demo enrollment enabled.
+
+~~~bash
+LS_ML_AUTOMATION=1 npm run dev:backend
+~~~
+
+Start FastAPI on port 8000 using the [Phase 4A model and token commands](phase4a-research.md#reproduce). For the worker and demo terminals, select the same trusted local artifact.
+
+~~~bash
+export LS_ML_AUTOMATION=1
+export LS_ML_TRUSTED_MODEL_SHA256="$(jq -r .modelDigest .phase4a/run-v2/graph/manifest.json)"
+export LS_ML_MODEL_VERSION="$(jq -r .modelVersion .phase4a/run-v2/graph/manifest.json)"
+npm run ml:status
+~~~
+
+In ordinary operation, launch `npm run ml:worker` in a separate terminal. It polls durable state and only processes enrolled reservations. Retryable failures back off from one second to 15 seconds. After 20 failures, the worker retains the original report, submission ID and failure code. After resolving the cause, an operator can safely requeue retryable failures with `npm run ml:worker -- --resume <payment-id>`. If the process stops after recording the transaction ID and before Fabric receives the submission, the outcome can remain unknown. Requeueing checks the same transaction ID and authoritative assessment again. A fresh proposal requires definitive evidence of failed endorsement or invalid validation. Permanent integrity and assessor conflicts require investigation. A fail-closed balance-limit rejection leaves the reservation awaiting assessments.
+
+Run the demonstration or live suite with the ordinary worker stopped. The demonstration controls its own worker so it can isolate a service interruption and lose a real Fabric submission response. It selects fixtures with actual pinned model inference, then processes the committed reservation with the real worker. Historical bootstrap payments are labeled fixtures and use explicitly entered synthetic scores. The demo's selected payments illustrate behavior and are separate from the held-out model evaluation.
+
+~~~bash
+npm run demo:ml
+npm run test:phase4b
+~~~
+
+The final stages check original report hashes against Fabric and verify that a modified copy fails. Timing output reports graph retrieval, FastAPI round-trip, feature extraction, forest prediction and elapsed time from the signed reservation timestamp to persisted report verification. Per-bank values and transaction IDs are logged alongside balance snapshots. The live test output is written to the ignored `.phase4b/` directory.

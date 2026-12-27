@@ -1,8 +1,8 @@
 import { createHash } from "node:crypto";
-import type { Pool } from "pg";
+import type { Pool, PoolClient } from "pg";
 import { StatusCode } from "@hyperledger/fabric-gateway";
 import type { Transaction } from "@hyperledger/fabric-gateway";
-import { CHANNEL } from "./database.js";
+import { CHANNEL, inTransaction } from "./database.js";
 import { transactionValidation } from "./fabric.js";
 import type { BankConnection } from "./fabric.js";
 import { HttpError } from "./http-auth.js";
@@ -14,7 +14,11 @@ interface Submission {
   validation_code: number | null;
   error_code: string | null;
 }
-type Mutation = { name: string; args: string[]; beforeSubmit?: () => Promise<void> };
+type Mutation = {
+  name: string; args: string[]; beforeSubmit?: () => Promise<void>;
+  enrollment?: { paymentId: string; mode: "ml" | "bootstrap" };
+  onRecorded?: (db: PoolClient, txId: string) => Promise<void>;
+};
 
 const rejectionCodes = new Set([
   "FORBIDDEN", "NOT_FOUND", "INVALID_IDENTIFIER", "INVALID_AMOUNT", "DUPLICATE_ACCOUNT",
@@ -63,7 +67,7 @@ export async function submitOnce(
   readCommitCode = async (tx: Transaction) =>
     (await (await tx.submit()).getStatus()).code as number,
 ) {
-  const requestHash = createHash("sha256").update(JSON.stringify([mutation.name, mutation.args])).digest("hex");
+  const requestHash = createHash("sha256").update(JSON.stringify([mutation.name, mutation.args, ...(mutation.enrollment ? [mutation.enrollment.mode] : [])])).digest("hex");
   const recover = async (row: Submission) => {
     if (row.request_hash !== requestHash) throw new HttpError(409, "IDEMPOTENCY_KEY_REUSED", "Use a new key for a different operation.");
     return resolveExisting(pool, bank, row);
@@ -73,10 +77,18 @@ export async function submitOnce(
 
   await mutation.beforeSubmit?.();
   const proposal = bank.contract.newProposal(mutation.name, { arguments: mutation.args });
-  const inserted = await pool.query<Submission>(`INSERT INTO ledgershield_offchain.api_submissions
-    (principal,request_key,request_hash,transaction_id) VALUES ($1,$2,$3,$4) ON CONFLICT (principal,request_key)
-    DO NOTHING RETURNING *`, [principal, requestKey, requestHash, proposal.getTransactionId()]);
-  const row = inserted.rows[0];
+  const row = await inTransaction(pool, async (db) => {
+    const inserted = await db.query<Submission>(`INSERT INTO ledgershield_offchain.api_submissions
+      (principal,request_key,request_hash,transaction_id) VALUES ($1,$2,$3,$4) ON CONFLICT (principal,request_key)
+      DO NOTHING RETURNING *`, [principal, requestKey, requestHash, proposal.getTransactionId()]);
+    const created = inserted.rows[0];
+    if (created && mutation.enrollment) {
+      await db.query(`INSERT INTO ledgershield_offchain.assessment_enrollments VALUES ($1,$2,$3,$4)`,
+        [CHANNEL, created.transaction_id, mutation.enrollment.paymentId, mutation.enrollment.mode]);
+    }
+    if (created) await mutation.onRecorded?.(db, created.transaction_id);
+    return created;
+  });
   if (!row) {
     const winner = await submission(pool, principal, requestKey);
     if (!winner) throw new Error("Submission key disappeared");
