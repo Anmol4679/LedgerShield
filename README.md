@@ -16,18 +16,19 @@ The four-week MVP uses Hyperledger Fabric, TypeScript chaincode, an Express back
 
 Phase 1 provides PostgreSQL 16, Express and FastAPI health endpoints, and a Vite starter. Phase 2A added synthetic accounts and atomic reservations on the dedicated `ledgershield` channel. Phase 2B upgrades the contract to `1.1.0` at sequence `2` and adds independent risk attestations, policy-driven settlement and dual-bank review of held payments.
 
-Run `npm run demo:payments` on the deployed local network to verify low-risk settlement, dual approval and rejection with reservation release. The demo uses explicitly labeled synthetic scores.
+Phase 3 indexes validated Fabric blocks into PostgreSQL and exposes authenticated payment, audit and alert APIs. The projection preserves ledger order for future temporal graph work. Run `npm run demo:api` with the local API and indexer running to exercise automatic settlement, dual approval and rejection through HTTP.
 
 - [Development setup](docs/development-setup.md) covers installation, startup, shutdown, checks and pgAdmin.
 - [Architecture](docs/architecture.md) defines ledger authority, organization identities and payment transitions.
 - [Roadmap](docs/roadmap.md) sets weekly milestones and evaluation criteria.
+- [REST API](docs/api.md) documents authentication, filters, outcomes and report integrity.
 
 ## Repository
 
 | Directory | Responsibility |
 | --- | --- |
 | `chaincode/` | Standalone TypeScript Fabric contract and npm lockfile |
-| `backend/` | Express API and PostgreSQL readiness |
+| `backend/` | Express API, Fabric block indexer, PostgreSQL migrations and reconciliation |
 | `ml-service/` | FastAPI application and locked Python dependencies |
 | `frontend/` | React and Vite starter |
 | `infrastructure/` | LedgerShield PostgreSQL Compose project |

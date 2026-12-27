@@ -1,0 +1,82 @@
+[
+  {
+    "report": {
+      "format": "ledgershield-report-v1",
+      "payment": {
+        "paymentId": "syn-vector-pay",
+        "creationTransactionId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "createdAt": "2026-09-01T12:00:00.123456789Z",
+        "senderAccountId": "syn-vector-a",
+        "receiverAccountId": "syn-vector-b",
+        "senderMSP": "Org1MSP",
+        "receiverMSP": "Org2MSP",
+        "amountPaise": "30000",
+        "currency": "INR"
+      },
+      "assessorMSP": "Org1MSP",
+      "score": 6000,
+      "modelVersion": "synthetic-v1",
+      "modelDigest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "featureSchemaVersion": "graph-v1",
+      "cutoff": {
+        "blockNumber": "9007199254740993",
+        "transactionPosition": 3
+      },
+      "explanation": {
+        "method": "weighted-v1",
+        "features": [
+          {
+            "name": "velocity",
+            "contributionMicros": 12500
+          },
+          {
+            "name": "amount",
+            "contributionMicros": -150
+          }
+        ]
+      }
+    },
+    "canonical": "[\"ledgershield-report-v1\",[\"syn-vector-pay\",\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"2026-09-01T12:00:00.123456789Z\",\"syn-vector-a\",\"syn-vector-b\",\"Org1MSP\",\"Org2MSP\",\"30000\",\"INR\"],\"Org1MSP\",6000,\"synthetic-v1\",\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"graph-v1\",[\"9007199254740993\",3],[\"weighted-v1\",[[\"amount\",-150],[\"velocity\",12500]]]]",
+    "sha256": "2577a2f02c1ca8ecb3334253c41317bfa64fa1a3a9e509a4c037bf406b7a1fdc"
+  },
+  {
+    "report": {
+      "format": "ledgershield-report-v1",
+      "payment": {
+        "paymentId": "syn-vector-pay",
+        "creationTransactionId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "createdAt": "2026-09-01T12:00:00.123456789Z",
+        "senderAccountId": "syn-vector-a",
+        "receiverAccountId": "syn-vector-b",
+        "senderMSP": "Org1MSP",
+        "receiverMSP": "Org2MSP",
+        "amountPaise": "30000",
+        "currency": "INR"
+      },
+      "assessorMSP": "Org1MSP",
+      "score": 5999,
+      "modelVersion": "synthetic-v1",
+      "modelDigest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "featureSchemaVersion": "graph-v1",
+      "cutoff": {
+        "blockNumber": "9007199254740993",
+        "transactionPosition": 3
+      },
+      "explanation": {
+        "method": "weighted-v1",
+        "features": [
+          {
+            "name": "velocity",
+            "contributionMicros": 12500
+          },
+          {
+            "name": "amount",
+            "contributionMicros": -150
+          }
+        ]
+      }
+    },
+    "canonical": "[\"ledgershield-report-v1\",[\"syn-vector-pay\",\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"2026-09-01T12:00:00.123456789Z\",\"syn-vector-a\",\"syn-vector-b\",\"Org1MSP\",\"Org2MSP\",\"30000\",\"INR\"],\"Org1MSP\",5999,\"synthetic-v1\",\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"graph-v1\",[\"9007199254740993\",3],[\"weighted-v1\",[[\"amount\",-150],[\"velocity\",12500]]]]",
+    "sha256": "72e8f7fb63280622baa56b028429c83198558a8668a4b90ba5d9b7586b990ee5"
+  }
+]

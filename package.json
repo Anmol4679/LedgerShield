@@ -25,6 +25,14 @@
     "test:fabric": "node --test tests/fabric/*.test.mjs",
     "seed:fabric": "node scripts/fabric/demo.mjs",
     "demo:payments": "node scripts/fabric/payment-demo.mjs",
-    "snapshot:legacy": "bash scripts/fabric/network.sh query-legacy && node scripts/fabric/capture-legacy.mjs"
+    "snapshot:legacy": "bash scripts/fabric/network.sh query-legacy && node scripts/fabric/capture-legacy.mjs",
+    "setup:phase3": "node scripts/setup-phase3.mjs",
+    "db:migrate": "npm run build --workspace @ledgershield/backend && node --env-file=.env --env-file=.env.phase3 backend/dist/migrate.js",
+    "indexer:start": "node --env-file=.env --env-file=.env.phase3 backend/dist/indexer-main.js",
+    "indexer:status": "node --env-file=.env --env-file=.env.phase3 backend/dist/index-status-main.js",
+    "indexer:reconcile": "node --env-file=.env --env-file=.env.phase3 backend/dist/reconcile-main.js",
+    "report:store": "node --env-file=.env --env-file=.env.phase3 backend/dist/report-main.js",
+    "demo:api": "node --env-file=.env.phase3 scripts/phase3-demo.mjs",
+    "test:phase3": "npm run build --workspace @ledgershield/backend && node --env-file=.env --env-file=.env.phase3 --test tests/phase3/*.test.mjs"
   }
 }

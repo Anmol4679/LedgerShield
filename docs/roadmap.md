@@ -6,8 +6,10 @@
 | --- | --- | --- |
 | 1 | Audit the existing Fabric and WSL environment. Scaffold the monorepo and run PostgreSQL 16, Express, FastAPI and the React starter. | Lockfiles install cleanly. Builds and health tests pass. Verify the database from WSL and document startup and pgAdmin. |
 | 2 | Implement synthetic accounts, certificate-backed bank roles and reservations in Phase 2A. Upgrade the dedicated channel in Phase 2B for organization-bound assessments, settlement and guarded review. | Verify both peers, legacy preservation, MVCC recovery, committed events and the three live synthetic payment scenarios. |
-| 3 | Project validated Fabric events into PostgreSQL, build a temporal NetworkX graph and generate synthetic scenarios. Train Logistic Regression and Random Forest baselines. Connect each bank's off-chain assessor to its enrolled Fabric identity. | Verify projection replay without duplicates and bind each versioned report to the on-chain payment digest and creation transaction. Produce repeatable graph features and cross-bank traces. |
+| 3 | Index valid Fabric blocks into PostgreSQL, expose scoped REST APIs, and add report integrity and settled-edge queries. | Verify backfill, replay, checkpoint recovery, the HTTP payment lifecycle, tamper detection and ledger-order cutoffs. |
 | 4 | Add reviewer and regulator views, hold alerts, review actions, tracing and audit lookup. Prepare demo and academic report. | An end-to-end demonstration covers all eight core features, including unauthorized access checks and both final outcomes for held payments. Publish a reproducible synthetic evaluation protocol and record known limitations. |
+
+The next backend milestone converts historical settled edges into repeatable NetworkX features. It will evaluate Logistic Regression and Random Forest on synthetic data and submit each bank's report hash through its enrolled assessor identity.
 
 ## Optional four-week research extension
 

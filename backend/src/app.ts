@@ -1,6 +1,7 @@
 import express from "express";
+import type { Router } from "express";
 
-export function createApp(checkDatabase: () => Promise<unknown>) {
+export function createApp(checkDatabase: () => Promise<unknown>, api?: Router) {
   const app = express();
   app.disable("x-powered-by");
 
@@ -15,5 +16,6 @@ export function createApp(checkDatabase: () => Promise<unknown>) {
     }
   });
 
+  if (api) app.use("/api", api);
   return app;
 }

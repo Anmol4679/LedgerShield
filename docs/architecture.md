@@ -8,7 +8,7 @@ LedgerShield will test whether two independent, graph-derived risk attestations 
 | --- | --- |
 | Hyperledger Fabric | Shared ledger for balances, reservations, payment states, risk attestations and review decisions. Committed transactions provide tamper-evident history. [Fabric ledger](https://hyperledger-fabric.readthedocs.io/en/release-2.5/ledger/ledger.html) |
 | TypeScript chaincode | Enforce organization permissions, deterministic payment transitions and atomic balance updates. |
-| Express and Fabric Gateway | Expose role-scoped APIs, submit transactions with the appropriate Fabric client identity and check commit status before reporting outcomes. [Fabric Gateway](https://hyperledger-fabric.readthedocs.io/en/release-2.5/gateway.html) |
+| Express and Fabric Gateway | Expose principal-scoped APIs, submit transactions with the appropriate Fabric client identity and check commit status before reporting outcomes. [Fabric Gateway](https://hyperledger-fabric.readthedocs.io/en/release-2.5/gateway.html) |
 | FastAPI risk service | Compute NetworkX graph features and score candidate payments with Logistic Regression and Random Forest. Simulate separate Bank A and Bank B assessment contexts with versioned model, graph and feature inputs. |
 | PostgreSQL | Store off-chain risk reports, graph projections, alert delivery state and dashboard indexes. Rebuild ledger-derived views from valid committed events. |
 | React | Provide bank reviewer and simulated regulator views in later phases. Cytoscape.js is planned for interactive money-flow tracing. |
@@ -83,8 +83,22 @@ An absent assessment or review can leave a reservation pending indefinitely. The
 
 ## Cross-bank tracing and audit
 
-Build a directed graph of synthetic accounts and committed payment flows, keyed by stable ledger identifiers. Use transaction time and a defined snapshot boundary when computing graph features. Evaluate candidate payments against prior committed context to limit temporal leakage. Store features and explanations off-chain with references to the payment, ledger snapshot and assessment version.
+~~~mermaid
+flowchart LR
+    Fabric["Fabric ledger"] -->|Validated public write sets and events| Indexer["TypeScript indexer"]
+    Indexer -->|Atomic block and checkpoint transaction| PG["PostgreSQL projection"]
+    PG -->|Principal-scoped reads| API["Express REST API"]
+    API -->|Authenticated proposals and commit status| Fabric
+    API --> ML["Future ML service"]
+    API --> React["Future React dashboard"]
+~~~
 
-Consume valid committed events using durable checkpoints and idempotent writes. Use the channel, block height, transaction ID and event identity to correlate PostgreSQL records with ledger entries. Generate reviewer and regulator alerts from committed holds. Review actions return through Fabric before the derived views update.
+The indexer reads full public blocks with a channel member that has no application write role. It checks each transaction's validation code, follows block-header links, and decodes public LedgerShield key-value writes. This reconstructs every affected account or assessment at its original ledger position, including when the decisive event carries a narrower payload. Raw envelopes, certificates and transient data are kept out of PostgreSQL.
 
-Use the `PaymentReserved` creation transaction ID and the immutable terms to correlate off-chain graph reports with their on-chain assessments.
+At-least-once delivery uses idempotent, transactionally committed projection updates. Each SQL transaction locks the channel checkpoint, confirms the current tip, writes the block and advances the explicit next-block position. The restarted stream begins at the last completed block to verify its hash. A duplicate hash is a no-op. Gaps and inconsistent tips halt processing. Connection failures retry with bounded delay.
+
+Bank reads are scoped to owned accounts and payments in which their organization participates. Write requests bind their idempotency key to the authenticated principal and exact invocation. The API records the proposal transaction ID before submission. A client with an ambiguous outcome repeats the same request with the same key, which triggers a Fabric status lookup. Database projection can lag valid commits. Internal fraud alerts index committed holds and retain the original scores and hold transaction when resolved.
+
+The graph interface treats each settled payment as one directed edge between pseudonymous accounts. It filters by settlement time and by a strict cutoff in ledger order `(block, transaction position)`. The caller uses the candidate payment’s reservation as the cutoff to exclude subsequent information. PostgreSQL retains the exact paise string and signed timestamp in the record.
+
+Assessment reports and API submission records use a separate off-chain schema. A replacement projection can replay from zero into a new schema without deleting the original schemas, reports or Fabric data. Reconciliation compares account, payment, assessment and review records at a stable Fabric tip. It requires a caught-up projection and a quiet enough ledger to obtain a consistent comparison.

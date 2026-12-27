@@ -1,27 +1,10 @@
-import pg from "pg";
 import { createApp } from "./app.js";
+import { createApi } from "./api.js";
+import { createPool } from "./database.js";
 
-const { POSTGRES_USER: user, POSTGRES_PASSWORD: password } = process.env;
-
-if (!user || !password) {
-  throw new Error("Set POSTGRES_USER and POSTGRES_PASSWORD in the root .env.");
-}
-
-const pool = new pg.Pool({
-  host: "127.0.0.1",
-  port: 5433,
-  database: "ledgershield",
-  user,
-  password,
-  max: 5,
-  connectionTimeoutMillis: 2_000,
-  statement_timeout: 2_000,
-  query_timeout: 3_000,
-});
-
-pool.on("error", () => console.error("An idle PostgreSQL connection failed."));
-
-const app = createApp(() => pool.query("SELECT 1"));
+const phase3 = Boolean(process.env.LS_API_PASSWORD);
+const pool = createPool(phase3 ? "api" : "bootstrap");
+const app = createApp(() => pool.query("SELECT 1"), phase3 ? createApi({ pool }) : undefined);
 const server = app.listen(3001, "127.0.0.1", () => {
   console.info("LedgerShield backend listening on http://127.0.0.1:3001");
 });

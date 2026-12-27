@@ -138,3 +138,62 @@ After the upgrade, the live suite checks the original demo and both balances aga
 ### Limitations
 
 The local network relies on both peers for valid writes. Missing assessments or review decisions, and a receiver at its balance cap, can leave funds reserved. There is no reservation expiry or administrative settlement path. Authorized member roles have access to shared synthetic records, and account and payment lists are bounded by the peer's query limit. See [the architecture](architecture.md#trust-and-failure-assumptions) for evidence integrity and trust assumptions.
+
+## Phase 3 projection and API
+
+From the repository root, with PostgreSQL and Fabric running:
+
+~~~bash
+npm ci
+npm run setup:phase3
+npm run db:migrate
+bash scripts/fabric/network.sh query
+npm run indexer:start -- --once
+~~~
+
+The last command backfills all committed blocks present when the stream starts. Use separate terminals for the long-running services.
+
+~~~bash
+npm run indexer:start
+~~~
+
+~~~bash
+npm run dev:backend
+~~~
+
+The indexer uses the test network's ordinary Org1 member certificate for block reads. Override its private MSP directory with `LS_INDEXER_MSP_DIR` and set `LS_INDEXER_ORG=2` if using Org2. `.env.phase3` is generated once with file mode `0600` and holds the local demo tokens and database role passwords. Only migrations use the bootstrap PostgreSQL role. The indexer writes projections, and the API can read projections and record off-chain submissions and reports. The default database remains the LedgerShield container on WSL port 5433.
+
+Run the checks and demo after the indexer has started:
+
+~~~bash
+npm run indexer:status
+npm run indexer:reconcile
+npm run demo:api
+npm run test:phase3
+PYTHONPATH=ml-service ml-service/.venv/bin/python -m unittest discover -s tests/ml -v
+npm audit
+~~~
+
+The live suite creates uniquely named projection schemas and synthetic valid Fabric payments. It tests rollback and resumption by interrupting an indexer before its checkpoint commits and terminating its isolated test database connection. It deliberately changes one synthetic account projection in a test schema, verifies detection, and restores the read model in a separate replay schema. It retains those schemas for inspection. The HTTP demo requires the existing backend listener on port 3001 and creates fresh synthetic fixtures.
+
+### Safe replay and cutover
+
+Use a new suffix for each rebuild. The following commands create and verify a second projection beside the active one.
+
+~~~bash
+export LS_PROJECTION_SCHEMA=ledgershield_projection_rebuild_01
+npm run db:migrate
+npm run indexer:start -- --once
+npm run indexer:status
+npm run indexer:reconcile
+~~~
+
+The read-only reconciliation command returns exit code 2 if it detects mismatches, and exit code 1 if the projection is behind or the ledger changes during comparison. Verify at a stable ledger tip. To cut over, start the indexer and backend with the same new `LS_PROJECTION_SCHEMA` in their service environments. Keep the original schema for diagnosis. Reports and idempotency records remain in `ledgershield_offchain` and are available from either projection. Press **Ctrl+C** in a service terminal for graceful shutdown.
+
+### Temporal graph interface
+
+`settledEdges` in `backend/src/graph.ts` takes a UTC interval `[from,to)`, a strict `before` ledger position, optional `senderAccountId` or `receiverAccountId`, and a bounded `limit`. Use both account filters for a pair. Page forward using the last edge as the exclusive `after` position. Each result is an individual settled edge with account IDs, organizations, exact amounts, timestamp and commit position. Set `before` to the candidate's reservation position to avoid future-data leakage.
+
+### Local limits
+
+The Fabric Gateway protobuf implementation uses JavaScript numbers for block delivery. The indexer fails on unsafe block-number inputs. PostgreSQL and the API retain exact decimal strings for block positions and amounts. Time-window filters use PostgreSQL microsecond precision, while record timestamps retain Fabric's signed nanoseconds. Reconciliation uses chaincode list calls bounded by the peer's query limit. Report integrity checks and HTTP authentication are documented in the [API guide](api.md).
