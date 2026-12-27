@@ -8,6 +8,7 @@ import { connect, signers, StatusCode } from "@hyperledger/fabric-gateway";
 
 export const CHANNEL = "ledgershield";
 export const CHAINCODE = "ledgershield";
+export const fabricSamplesDir = process.env.FABRIC_SAMPLES_DIR ?? join(homedir(), "projects/fabric-dev/fabric-samples");
 
 export const decode = (bytes) => JSON.parse(Buffer.from(bytes).toString("utf8"));
 export const fixturePrefix = (scope) => `syn-${scope}-${randomUUID().replaceAll("-", "").slice(0, 16)}`;
@@ -23,14 +24,17 @@ export async function connectBank(org, role) {
   if (![1, 2].includes(org) || !["account-admin", "payment-operator", "risk-assessor", "reviewer"].includes(role)) {
     throw new Error("Select a configured organization and application role");
   }
-  const samples = process.env.FABRIC_SAMPLES_DIR ?? join(homedir(), "projects/fabric-dev/fabric-samples");
   const identities = process.env.LEDGERSHIELD_IDENTITY_DIR ??
     fileURLToPath(new URL("../../.fabric/identities/", import.meta.url));
+  return connectMember(org, join(identities, `ledgershield-org${org}-${role}`, "msp"));
+}
+
+export async function connectMember(org, mspDir) {
+  if (![1, 2].includes(org)) throw new Error("Select a configured organization");
   const peerName = `peer0.org${org}.example.com`;
   const endpoint = process.env[`LEDGERSHIELD_ORG${org}_PEER_ENDPOINT`] ?? (org === 1 ? "localhost:7051" : "localhost:9051");
   const mspID = `Org${org}MSP`;
-  const mspDir = join(identities, `ledgershield-org${org}-${role}`, "msp");
-  const tlsPath = join(samples, "test-network", "organizations", "peerOrganizations",
+  const tlsPath = join(fabricSamplesDir, "test-network", "organizations", "peerOrganizations",
     `org${org}.example.com`, "peers", peerName, "tls", "ca.crt");
   const [tls, credentials, key] = await Promise.all([
     readFile(tlsPath), onlyFile(join(mspDir, "signcerts")), onlyFile(join(mspDir, "keystore")),
@@ -49,6 +53,7 @@ export async function connectBank(org, role) {
     submitOptions: () => ({ deadline: Date.now() + 15_000 }),
     commitStatusOptions: () => ({ deadline: Date.now() + 30_000 }),
     chaincodeEventsOptions: () => ({ deadline: Date.now() + 15_000 }),
+    filteredBlockEventsOptions: () => ({ deadline: Date.now() + 15_000 }),
   });
   const network = gateway.getNetwork(CHANNEL);
   const contract = network.getContract(CHAINCODE);
@@ -68,6 +73,20 @@ export async function connectBank(org, role) {
         throw new Error(`Transaction ${status.transactionId} was invalid (${status.code})`);
       }
       return { record: decode(tx.getResult()), status };
+    },
+    async observeCommit(status) {
+      const blocks = await network.getFilteredBlockEvents({ startBlock: status.blockNumber });
+      try {
+        for await (const block of blocks) {
+          if (BigInt(block.getNumber()) !== status.blockNumber) break;
+          const tx = block.getFilteredTransactionsList().find((entry) => entry.getTxid() === status.transactionId);
+          if (tx?.getTxValidationCode() === status.code) return;
+          break;
+        }
+        throw new Error(`Peer did not report the expected validation code for ${status.transactionId}`);
+      } finally {
+        blocks.close();
+      }
     },
     close() {
       gateway.close();

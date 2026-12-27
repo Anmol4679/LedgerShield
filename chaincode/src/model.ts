@@ -1,5 +1,6 @@
 export const CURRENCY = "INR";
 export const SCHEMA_VERSION = 1;
+export const PAYMENT_SCHEMA_VERSION = 2;
 export const MAX_PAISE = 1_000_000_000_000_000n;
 
 export const BANKS = {
@@ -23,6 +24,13 @@ export interface Account {
 
 export type AccountView = Account & { availableBalancePaise: string };
 
+export type PaymentStatus = "AWAITING_ASSESSMENTS" | "HOLD" | "SETTLED" | "REJECTED";
+
+export interface TransactionMetadata {
+  transactionId: string;
+  timestamp: string;
+}
+
 export interface Payment {
   paymentId: string;
   senderAccountId: string;
@@ -31,10 +39,34 @@ export interface Payment {
   receiverMSP: BankMSP;
   amountPaise: string;
   currency: typeof CURRENCY;
-  status: "AWAITING_ASSESSMENTS";
+  status: PaymentStatus;
   createdAt: string;
   creationTransactionId: string;
-  schemaVersion: typeof SCHEMA_VERSION;
+  schemaVersion: typeof SCHEMA_VERSION | typeof PAYMENT_SCHEMA_VERSION;
+  assessmentPolicyVersion?: string;
+  settlement?: TransactionMetadata & { method: "RISK_POLICY" | "DUAL_BANK_REVIEW" };
+  rejection?: TransactionMetadata & { reviewerMSP: BankMSP; reasonCode: string };
+}
+
+export interface RiskAssessment extends TransactionMetadata {
+  paymentId: string;
+  paymentCreationTransactionId: string;
+  paymentDigest: string;
+  score: number;
+  modelVersion: string;
+  modelDigest: string;
+  reportHash: string;
+  assessorMSP: BankMSP;
+  assessmentPolicyVersion: string;
+}
+
+export interface ReviewDecision extends TransactionMetadata {
+  paymentId: string;
+  paymentCreationTransactionId: string;
+  reviewerMSP: BankMSP;
+  actorId: string;
+  decision: "APPROVE" | "REJECT";
+  reasonCode: string;
 }
 
 export function validateId(id: string, field: string): void {

@@ -22,7 +22,9 @@
     "build": "npm run build --workspaces",
     "test": "npm run test --workspace @ledgershield/backend",
     "test:chaincode": "npm --prefix chaincode test",
-    "test:fabric": "node --test tests/fabric/reservations.test.mjs",
-    "seed:fabric": "node scripts/fabric/demo.mjs"
+    "test:fabric": "node --test tests/fabric/*.test.mjs",
+    "seed:fabric": "node scripts/fabric/demo.mjs",
+    "demo:payments": "node scripts/fabric/payment-demo.mjs",
+    "snapshot:legacy": "bash scripts/fabric/network.sh query-legacy && node scripts/fabric/capture-legacy.mjs"
   }
 }

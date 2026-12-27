@@ -47,13 +47,14 @@ prepare_channel() {
 }
 
 query() {
+  local expected_version=${1:-$version} expected_sequence=${2:-$sequence}
   local org definition decoded_policy roles principal
   for org in 1 2; do
     peer_joined "$org" || fail "Org$org is not on $channel"
     definition=$(peer_as "$org" lifecycle chaincode querycommitted -C "$channel" -n "$chaincode_name" --output json)
-    jq -e --arg version "$version" --argjson sequence "$sequence" \
+    jq -e --arg version "$expected_version" --argjson sequence "$expected_sequence" \
       '.version == $version and .sequence == $sequence and .approvals.Org1MSP and .approvals.Org2MSP' \
-      <<<"$definition" >/dev/null
+      <<<"$definition" >/dev/null || fail "Org$org does not report the expected $expected_version/$expected_sequence definition"
     decoded_policy=$(jq -r '.validation_parameter' <<<"$definition" | base64 -d |
       configtxlator proto_decode --type common.ApplicationPolicy)
     jq -e '.signature_policy as $p |
@@ -71,17 +72,22 @@ query() {
   done
 }
 
-deploy() {
-  local definitions package_id org installed approvals
+upgrade() {
+  local definition package_id org installed approvals approved
   local peers=(--peerAddresses "$(peer_endpoint 1)" --tlsRootCertFiles "$(peer_tls 1)"
     --peerAddresses "$(peer_endpoint 2)" --tlsRootCertFiles "$(peer_tls 2)")
+  install -d -m 700 "$fabric_work"
+  exec 9>"$fabric_work/lifecycle.lock"
+  flock 9
   ready
-  peer_joined 1 && peer_joined 2 || fail "Run network.sh channel before deploying"
-  definitions=$(peer_as 1 lifecycle chaincode querycommitted -C "$channel" --output json)
-  if jq -e --arg name "$chaincode_name" '.chaincode_definitions // [] | any(.name == $name)' <<<"$definitions" >/dev/null; then
+  peer_joined 1 && peer_joined 2 || fail "Both peers must be on the existing $channel channel"
+  definition=$(peer_as 1 lifecycle chaincode querycommitted -C "$channel" -n "$chaincode_name" --output json)
+  if jq -e --arg version "$version" --argjson sequence "$sequence" \
+    '.version == $version and .sequence == $sequence' <<<"$definition" >/dev/null; then
     query
     return
   fi
+  query "$previous_version" "$previous_sequence"
 
   npm --prefix "$repo_root/chaincode" ci
   npm --prefix "$repo_root/chaincode" run build
@@ -97,7 +103,14 @@ deploy() {
     if ! jq -e --arg id "$package_id" '.installed_chaincodes | any(.package_id == $id)' <<<"$installed" >/dev/null; then
       peer_as "$org" lifecycle chaincode install "$chaincode_name.tar.gz"
     fi
-    peer_as "$org" lifecycle chaincode approveformyorg "${orderer_flags[@]}" "${definition_flags[@]}" --package-id "$package_id"
+    if approved=$(peer_as "$org" lifecycle chaincode queryapproved -C "$channel" -n "$chaincode_name" \
+      --sequence "$sequence" --output json 2>/dev/null); then
+      jq -e --arg id "$package_id" --arg version "$version" \
+        '.version == $version and .source.Type.LocalPackage.package_id == $id' <<<"$approved" >/dev/null ||
+        fail "Org$org already approved a different package for sequence $sequence"
+    else
+      peer_as "$org" lifecycle chaincode approveformyorg "${orderer_flags[@]}" "${definition_flags[@]}" --package-id "$package_id"
+    fi
   done
   approvals=$(peer_as 1 lifecycle chaincode checkcommitreadiness "${definition_flags[@]}" --output json)
   jq -e '.approvals.Org1MSP and .approvals.Org2MSP' <<<"$approvals" >/dev/null
@@ -109,7 +122,8 @@ deploy() {
 case "${1:-}" in
   ready) ready ;;
   channel) prepare_channel ;;
-  deploy) deploy ;;
+  deploy|upgrade) upgrade ;;
   query) query ;;
-  *) fail "Usage: bash scripts/fabric/network.sh {ready|channel|deploy|query}" ;;
+  query-legacy) query "$previous_version" "$previous_sequence" ;;
+  *) fail "Usage: bash scripts/fabric/network.sh {ready|channel|upgrade|query|query-legacy}" ;;
 esac

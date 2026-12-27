@@ -99,7 +99,7 @@ Press **Ctrl+C** in the three application terminals. Stop the LedgerShield Postg
 docker compose --env-file .env -f infrastructure/compose.yaml stop
 ```
 
-## Fabric Phase 2A
+## Fabric Phase 2B
 
 Use the running Fabric 2.5 test network with its two peers, orderer, Fabric CAs and existing enrolled CA registrars. Run these commands from the LedgerShield repository root in WSL with Node.js 22, Docker daemon access, `jq`, OpenSSL and `flock`. The default samples directory is `$HOME/projects/fabric-dev/fabric-samples`. Set `FABRIC_SAMPLES_DIR` if your installation is elsewhere.
 
@@ -108,11 +108,11 @@ npm ci
 bash scripts/fabric/network.sh ready
 bash scripts/fabric/network.sh channel
 bash scripts/fabric/identities.sh
-bash scripts/fabric/network.sh deploy
+bash scripts/fabric/network.sh upgrade
 bash scripts/fabric/network.sh query
 ```
 
-`ready` queries `basic` on `mychannel` through both peers. The channel command uses the official Raft channel helper from a private working directory. Deployment compiles the standalone TypeScript package, stages only the compiled contract and npm package files, and uses the Fabric lifecycle CLI to install, approve and commit it. The query command verifies version `1.0.0`, sequence `1` and the committed `AND('Org1MSP.peer','Org2MSP.peer')` policy independently on both peers. Re-running these commands reuses the existing channel and matching definition. Changes to deployed code require a deliberate lifecycle upgrade. [Fabric lifecycle](https://hyperledger-fabric.readthedocs.io/en/release-2.5/chaincode_lifecycle.html)
+`ready` queries `basic` on `mychannel` through both peers. Phase 2B expects the existing `ledgershield` channel and Phase 2A definition. `upgrade` first checks the existing version `1.0.0`, sequence `1`, on both peers. It builds and installs the standalone package, obtains both lifecycle approvals, and commits version `1.1.0` at sequence `2`. `query` decodes and verifies the committed `AND('Org1MSP.peer','Org2MSP.peer')` policy on both peers. Re-running the upgrade against the matching version and policy performs verification only. A partial run may reuse matching sequence-2 approvals. An unexpected definition or a conflicting approval halts the script for inspection. [Fabric lifecycle](https://hyperledger-fabric.readthedocs.io/en/release-2.5/chaincode_lifecycle.html)
 
 The enrollment script uses the existing CA registrar MSPs to provision four role certificates per bank. Its default identity directory is the ignored `.fabric/identities` directory, with mode `0700`. For a custom path, set `LEDGERSHIELD_IDENTITY_DIR` beneath `.fabric` or outside the checkout. Keep the directory private and retain it across runs. The script reuses a valid local MSP and preserves partially enrolled artifacts for diagnosis. The Gateway tooling uses TLS and can override the local peer addresses with `LEDGERSHIELD_ORG1_PEER_ENDPOINT` and `LEDGERSHIELD_ORG2_PEER_ENDPOINT`.
 
@@ -122,11 +122,19 @@ The enrollment script uses the existing CA registrar MSPs to provision four role
 npm --prefix chaincode ci
 npm run test:chaincode
 npm run test:fabric
-npm run seed:fabric
+npm run demo:payments
 ```
 
-`npm run test:fabric` sends real Gateway requests using the CA-enrolled clients and verifies commit validation, peer reads, the reservation event and competing requests endorsed against the same starting balance. Fixtures have unique synthetic IDs and remain in ledger history. `npm run seed:fabric` creates an account at each bank, commits a 30,000-paise reservation and prints both accounts before and after. Use `npm run seed:fabric -- --accounts-only` to seed only the two accounts.
+`test:chaincode` runs fast validation, authorization and arithmetic tests. `test:fabric` runs the reservation regression and Phase 2B suites using CA-enrolled Gateway clients and real commits. The suites check both peer views, threshold boundaries, immutable decisions, conservation, committed event payloads, invalid transaction filtering and endorsement policy enforcement. Concurrency tests endorse competing proposals against the same state before submitting either. They check validation codes and re-read the live ledger before attempting a retry.
 
-### Limitations and Phase 2B
+The demo prints the synthetic account IDs, assessment scores, payment states, transaction IDs, commit blocks and balances in paise and INR for each step. It exercises automatic settlement, dual approval and rejection, using unique fixtures on every run. `npm run seed:fabric` remains available for reservation-only fixtures and accepts `-- --accounts-only` for account creation alone. Fixtures remain in ledger history.
 
-Phase 2A leaves funds reserved in `AWAITING_ASSESSMENTS`. The assessment, hold, settlement, rejection and reservation release transitions are future work. The authorized member roles can see shared synthetic records. The list APIs are limited by the peer's total query limit, and the test network relies on both peers for write endorsement. Phase 2B should add tests for organization-bound attestations, policy version binding, and atomic settlement or reservation release under concurrent decisions.
+### Verify legacy compatibility
+
+Before upgrading another Phase 2A test network, pass the ID of an existing pending synthetic demo payment to `npm run snapshot:legacy -- <payment-id>`. That command verifies the sequence-1 definition, captures the demo and its account balances, and reserves a separate controlled Phase 2A fixture. By default it writes `.fabric/phase2b-baseline.json` with mode `0600` and refuses to replace it. Set `LEDGERSHIELD_LEGACY_BASELINE` for a custom path and use the same setting for both snapshot and tests.
+
+After the upgrade, the live suite checks the original demo and both balances against the snapshot. It submits explicit synthetic assessments only to the separate control fixture, or verifies that fixture's settled state on later runs. A checkout without a pre-upgrade snapshot skips the legacy scenario and still runs all other live scenarios.
+
+### Limitations
+
+The local network relies on both peers for valid writes. Missing assessments or review decisions, and a receiver at its balance cap, can leave funds reserved. There is no reservation expiry or administrative settlement path. Authorized member roles have access to shared synthetic records, and account and payment lists are bounded by the peer's query limit. See [the architecture](architecture.md#trust-and-failure-assumptions) for evidence integrity and trust assumptions.
