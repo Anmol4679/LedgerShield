@@ -31,3 +31,6 @@ __pycache__/
 
 # Local Fabric client identities and generated lifecycle artifacts
 .fabric/
+
+# Phase 4A local research runs and model artifacts
+.phase4a/

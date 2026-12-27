@@ -4,3 +4,7 @@ httpx>=0.28,<1
 pandas>=3,<4
 networkx>=3.5,<4
 scikit-learn>=1.8,<2
+numpy>=2,<3
+joblib>=1.6,<2
+pydantic>=2,<3
+vl-convert-python>=1.8,<2

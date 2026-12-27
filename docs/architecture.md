@@ -89,7 +89,7 @@ flowchart LR
     Indexer -->|Atomic block and checkpoint transaction| PG["PostgreSQL projection"]
     PG -->|Principal-scoped reads| API["Express REST API"]
     API -->|Authenticated proposals and commit status| Fabric
-    API --> ML["Future ML service"]
+    API -.->|Phase 4B historical context| ML["Phase 4A loopback ML service"]
     API --> React["Future React dashboard"]
 ~~~
 
@@ -102,3 +102,9 @@ Bank reads are scoped to owned accounts and payments in which their organization
 The graph interface treats each settled payment as one directed edge between pseudonymous accounts. It filters by settlement time and by a strict cutoff in ledger order `(block, transaction position)`. The caller uses the candidate payment’s reservation as the cutoff to exclude subsequent information. PostgreSQL retains the exact paise string and signed timestamp in the record.
 
 Assessment reports and API submission records use a separate off-chain schema. A replacement projection can replay from zero into a new schema without deleting the original schemas, reports or Fabric data. Reconciliation compares account, payment, assessment and review records at a stable Fabric tip. It requires a caught-up projection and a quiet enough ledger to obtain a consistent comparison.
+
+## Phase 4A offline scoring
+
+The Python service accepts a candidate reservation and authenticated, caller-supplied history in the settled-edge query format. Its NetworkX multigraph preserves each settled payment as a parallel edge where applicable. A candidate's reservation position is the exclusive cutoff. The scorer also excludes the candidate's own ID and excludes forward-dated settlements from lookback windows. Signed timestamps define window membership and ledger positions determine which records had committed.
+
+FastAPI binds inference requests to a local bank credential and checks candidate participation. Context provenance and completeness depend on the trusted caller in Phase 4A. The service loads an operator-selected local model only after verifying its independently configured digest and feature schema. Inference returns its score, metadata, feature values, observed indicators, and the hash of a Phase 3-compatible assessment report. Fabric state and the operational threshold stay under the existing chaincode. [Experiment, API and trust assumptions](phase4a-research.md)

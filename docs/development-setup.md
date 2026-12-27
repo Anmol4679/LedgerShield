@@ -197,3 +197,7 @@ The read-only reconciliation command returns exit code 2 if it detects mismatche
 ### Local limits
 
 The Fabric Gateway protobuf implementation uses JavaScript numbers for block delivery. The indexer fails on unsafe block-number inputs. PostgreSQL and the API retain exact decimal strings for block positions and amounts. Time-window filters use PostgreSQL microsecond precision, while record timestamps retain Fabric's signed nanoseconds. Reconciliation uses chaincode list calls bounded by the peer's query limit. Report integrity checks and HTTP authentication are documented in the [API guide](api.md).
+
+## Phase 4A experiment and inference
+
+Use the existing CPython 3.14 virtual environment and the updated hash-locked requirements. The experiment runs offline under `.phase4a/`. The [research report](phase4a-research.md#reproduce) shows how to generate the dataset, train and compare the models, test inference, and start the digest-pinned service on the same loopback port 8000.

@@ -18,6 +18,8 @@ Phase 1 provides PostgreSQL 16, Express and FastAPI health endpoints, and a Vite
 
 Phase 3 indexes validated Fabric blocks into PostgreSQL and exposes authenticated payment, audit and alert APIs. The projection preserves ledger order for future temporal graph work. Run `npm run demo:api` with the local API and indexer running to exercise automatic settlement, dual approval and rejection through HTTP.
 
+Phase 4A adds an offline temporal graph experiment and a loopback inference API. The experiment compares transaction-only and graph-enhanced Random Forests on a reproducible synthetic dataset. [Phase 4A research report and reproduction commands](docs/phase4a-research.md)
+
 - [Development setup](docs/development-setup.md) covers installation, startup, shutdown, checks and pgAdmin.
 - [Architecture](docs/architecture.md) defines ledger authority, organization identities and payment transitions.
 - [Roadmap](docs/roadmap.md) sets weekly milestones and evaluation criteria.
@@ -29,7 +31,7 @@ Phase 3 indexes validated Fabric blocks into PostgreSQL and exposes authenticate
 | --- | --- |
 | `chaincode/` | Standalone TypeScript Fabric contract and npm lockfile |
 | `backend/` | Express API, Fabric block indexer, PostgreSQL migrations and reconciliation |
-| `ml-service/` | FastAPI application and locked Python dependencies |
+| `ml-service/` | FastAPI inference, temporal graph features, offline experiments and locked Python dependencies |
 | `frontend/` | React and Vite starter |
 | `infrastructure/` | LedgerShield PostgreSQL Compose project |
 | `scripts/` | Local setup, Fabric lifecycle, CA enrollment and Gateway demonstration |
