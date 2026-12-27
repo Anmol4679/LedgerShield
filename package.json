@@ -2,7 +2,14 @@
   "name": "ledgershield",
   "version": "0.1.0",
   "private": true,
-  "workspaces": ["backend", "frontend"],
+  "workspaces": [
+    "backend",
+    "frontend"
+  ],
+  "devDependencies": {
+    "@grpc/grpc-js": "1.14.7",
+    "@hyperledger/fabric-gateway": "1.13.0"
+  },
   "engines": {
     "node": "^22.12.0",
     "npm": "^10.0.0"
@@ -13,6 +20,9 @@
     "dev:backend": "npm run dev --workspace @ledgershield/backend",
     "dev:frontend": "npm run dev --workspace @ledgershield/frontend",
     "build": "npm run build --workspaces",
-    "test": "npm run test --workspace @ledgershield/backend"
+    "test": "npm run test --workspace @ledgershield/backend",
+    "test:chaincode": "npm --prefix chaincode test",
+    "test:fabric": "node --test tests/fabric/reservations.test.mjs",
+    "seed:fabric": "node scripts/fabric/demo.mjs"
   }
 }

@@ -28,3 +28,6 @@ __pycache__/
 # Local artifacts
 *.log
 .DS_Store
+
+# Local Fabric client identities and generated lifecycle artifacts
+.fabric/

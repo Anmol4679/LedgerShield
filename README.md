@@ -12,9 +12,9 @@ The four-week MVP uses Hyperledger Fabric, TypeScript chaincode, an Express back
 | Aryan Raghuwanshi | 25BCE5544 |
 | Tanveer Singh Ajmani | 25BCE5005 |
 
-## Phase 1
+## Current scope
 
-The local foundation includes an isolated PostgreSQL 16 database, an Express readiness endpoint, a FastAPI health endpoint and a Vite starter. The payment contract, graph pipeline and reviewer workflows are scheduled in later phases.
+Phase 1 provides an isolated PostgreSQL 16 database, an Express readiness endpoint, a FastAPI health endpoint and a Vite starter. Phase 2A adds a Fabric contract on the dedicated `ledgershield` channel for synthetic accounts and atomic cross-bank payment reservations. Risk assessment, settlement and review workflows follow in later phases.
 
 - [Development setup](docs/development-setup.md) covers installation, startup, shutdown, checks and pgAdmin.
 - [Architecture](docs/architecture.md) defines ledger authority, organization identities and payment transitions.
@@ -24,11 +24,11 @@ The local foundation includes an isolated PostgreSQL 16 database, an Express rea
 
 | Directory | Responsibility |
 | --- | --- |
-| `chaincode/` | Fabric contract workspace for Phase 2 |
+| `chaincode/` | Standalone TypeScript Fabric contract and npm lockfile |
 | `backend/` | Express API and PostgreSQL readiness |
 | `ml-service/` | FastAPI application and locked Python dependencies |
 | `frontend/` | React and Vite starter |
 | `infrastructure/` | LedgerShield PostgreSQL Compose project |
-| `scripts/` | Local credential initialization and port checks |
-| `tests/` | Backend and ML service health tests |
+| `scripts/` | Local setup, Fabric lifecycle, CA enrollment and Gateway demonstration |
+| `tests/` | Service checks, contract unit tests and live Fabric integration tests |
 | `docs/` | Architecture, roadmap and development instructions |
