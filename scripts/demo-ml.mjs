@@ -6,7 +6,7 @@ import { once } from "node:events";
 import { apiClient, until } from "./phase3-client.mjs";
 import { createPool } from "../backend/dist/database.js";
 import { connectBank } from "../backend/dist/fabric.js";
-import { settledEdges } from "../backend/dist/graph.js";
+import { mlFixture } from "../backend/dist/ml-fixture.js";
 import { inferenceClient, preparedIntegrity } from "../backend/dist/ml-inference.js";
 import { runAssessmentTick } from "../backend/dist/ml-jobs.js";
 import { reportDigest, verifyReport } from "../backend/dist/reports.js";
@@ -31,71 +31,7 @@ const read = (path) => api(1,"reviewer",path);
 const status = (pay) => read(`/payments/${pay}`);
 const reports = (pay) => read(`/payments/${pay}/risk-reports`);
 const waitStatus = (pay, state) => until(() => status(pay), (value) => value.status === 200 && value.body.status === state);
-const account = (org, id) => api(org,"account-admin",`/accounts/${id}`);
-const balances = async (a,b) => Promise.all([account(1,a),account(2,b)]).then((rows) =>
-  rows.map(({body}) => [body.balancePaise,body.reservedPaise]));
-const create = (org, id) => write(org,"account-admin","/accounts",{accountId:id,openingBalancePaise:"400000"});
-async function bootstrap(run, senderOrg, senderAccountId, receiverAccountId, amountPaise) {
-  const paymentId = `syn-bootstrap-${run}-${makeId()}`;
-  const creation = await write(senderOrg,"payment-operator","/payments",{
-    paymentId,senderAccountId,receiverAccountId,amountPaise,assessmentMode:"bootstrap",
-  });
-  for (const org of [1,2]) {
-    await write(org,"risk-assessor",`/payments/${paymentId}/assessments`,{
-      paymentCreationTransactionId:creation,score:0,modelVersion:"synthetic-bootstrap-v1",
-      modelDigest:bootstrapDigest,reportHash:bootstrapDigest,
-    });
-  }
-  await waitStatus(paymentId,"SETTLED");
-  return paymentId;
-}
-
-async function plan(run, high) {
-  const a = `syn-ml-${run}-a`, b = `syn-ml-${run}-b`;
-  await Promise.all([create(1,a),create(2,b)]);
-  const bootstrapPayments = [];
-  if (high) {
-    const relay = `syn-ml-${run}-relay`, middle = `syn-ml-${run}-middle`;
-    await Promise.all([create(1,relay),create(2,middle)]);
-    bootstrapPayments.push(await bootstrap(run,2,b,relay,"21000"));
-    bootstrapPayments.push(await bootstrap(run,1,relay,middle,"20500"));
-    bootstrapPayments.push(await bootstrap(run,2,middle,a,"20000"));
-  } else {
-    const customer1 = `syn-ml-${run}-customer1`, customer2 = `syn-ml-${run}-customer2`;
-    await Promise.all([create(1,customer1),create(1,customer2)]);
-    bootstrapPayments.push(await bootstrap(run,1,customer1,b,"150000"));
-    bootstrapPayments.push(await bootstrap(run,1,customer2,b,"130000"));
-  }
-  operation("synthetic_bootstrap_history",{bootstrapPayments});
-  const id = `syn-ml-${run}-pay`;
-  const tip = (await read("/ledger/status")).body;
-  assert.equal(tip.caughtUp,true);
-  const now = new Date();
-  const cutoff = {blockNumber:tip.nextBlock,transactionPosition:0};
-  const edges = await settledEdges(pool,{ from:new Date(now.getTime()-86400000).toISOString(),
-    to:new Date(now.getTime()+1).toISOString(),before:cutoff,limit:1000 });
-  assert.ok(edges.length < 1000,"Demo preflight needs complete history");
-  const choices = ["20000","30000","6800","12000","42000","78000","155000","250000"];
-  const predictions=[];
-  for (const amountPaise of choices) {
-    const payment = {paymentId:id,creationTransactionId:"0".repeat(64),createdAt:now.toISOString().replace("Z","000000Z"),
-      senderAccountId:a,receiverAccountId:b,senderMSP:"Org1MSP",receiverMSP:"Org2MSP",amountPaise,currency:"INR"};
-    const result = await infer({payment,reservationPosition:cutoff,history:edges},"Org1MSP");
-    predictions.push({amountPaise,score:result.report.score});
-  }
-  const selected = predictions.find((choice) => high ? choice.score >= 6200 : choice.score <= 5700)
-    ?? predictions.find((choice) => high ? choice.score >= 6000 : choice.score < 6000);
-  operation("model_selected_fixture",{paymentId:id,high,predictions,selected});
-  if (!selected) throw new Error("The pinned model did not identify a candidate on the requested side of the threshold");
-  const before = await balances(a,b);
-  const tx = await write(1,"payment-operator","/payments",{
-    paymentId:id,senderAccountId:a,receiverAccountId:b,amountPaise:selected.amountPaise,assessmentMode:"ml",
-  });
-  await waitStatus(id,"AWAITING_ASSESSMENTS");
-  const reserved = await balances(a,b);
-  assert.deepEqual(reserved, [[before[0][0],selected.amountPaise],before[1]]);
-  return {id,a,b,tx,amount:selected.amountPaise,before,reserved};
-}
+const { plan, balances } = mlFixture({pool,infer,api,until,makeId,operation});
 
 async function verified(pay, drive = true) {
   const result = await until(async () => {

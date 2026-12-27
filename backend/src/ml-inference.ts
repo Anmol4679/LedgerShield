@@ -20,13 +20,18 @@ const resultSchema = z.strictObject({
 export interface ModelPin { modelVersion: string; modelDigest: string; featureSchemaVersion: string }
 export interface PreparedReport {
   report: AssessmentReport; canonical: string; reportHash: string; contextDigest: string; observedIndicators: string[];
+  featureValues?: Record<string, number> | null;
   contextMs: number; inferenceMs: number; featureMs: number; predictionMs: number;
 }
 
 function sha(value: string) { return createHash("sha256").update(value).digest("hex"); }
 
-export function indicatorCommitment(contextDigest: string, indicators: string[]): string {
-  return "ctx-observed-v1-" + createHash("sha256").update(JSON.stringify([contextDigest, indicators])).digest("base64url");
+export function indicatorCommitment(contextDigest: string, indicators: string[], features?: Record<string, number> | null): string {
+  // Older reports bind context and observations only. New reports also bind the ordered feature vector.
+  const entries = features ? Object.entries(features).sort(([a],[b]) => a < b ? -1 : a > b ? 1 : 0) : undefined;
+  const metadata = entries ? [contextDigest, indicators, entries] : [contextDigest, indicators];
+  return (entries ? "ctx-observed-v2-" : "ctx-observed-v1-")
+    + createHash("sha256").update(JSON.stringify(metadata)).digest("base64url");
 }
 
 export function prepareResponse(raw: unknown, context: InferenceContext, bank: Organization, pin: ModelPin) {
@@ -48,9 +53,9 @@ export function prepareResponse(raw: unknown, context: InferenceContext, bank: O
   }
   const contextDigest = sha(JSON.stringify(context));
   const observedIndicators = result.observedIndicators;
-  const boundReport = { ...report, explanation: { method: indicatorCommitment(contextDigest, observedIndicators), features: [] } };
+  const boundReport = { ...report, explanation: { method: indicatorCommitment(contextDigest, observedIndicators, result.features), features: [] } };
   return { report: boundReport, canonical: serializeReport(boundReport), reportHash: reportDigest(boundReport),
-    contextDigest, observedIndicators, featureMs: result.timings.featureExtractionMs, predictionMs: result.timings.predictionMs };
+    contextDigest, observedIndicators, featureValues: result.features, featureMs: result.timings.featureExtractionMs, predictionMs: result.timings.predictionMs };
 }
 
 export function inferenceClient(env = process.env) {
@@ -78,7 +83,7 @@ export function inferenceClient(env = process.env) {
   };
 }
 
-export function preparedIntegrity(value: Pick<PreparedReport, "report"|"canonical"|"reportHash"|"contextDigest"|"observedIndicators">) {
+export function preparedIntegrity(value: Pick<PreparedReport, "report"|"canonical"|"reportHash"|"contextDigest"|"observedIndicators"|"featureValues">) {
   return value.canonical === serializeReport(value.report) && value.reportHash === reportDigest(value.report)
-    && value.report.explanation.method === indicatorCommitment(value.contextDigest, value.observedIndicators);
+    && value.report.explanation.method === indicatorCommitment(value.contextDigest, value.observedIndicators, value.featureValues);
 }

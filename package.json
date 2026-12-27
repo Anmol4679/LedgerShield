@@ -8,7 +8,8 @@
   ],
   "devDependencies": {
     "@grpc/grpc-js": "1.14.7",
-    "@hyperledger/fabric-gateway": "1.13.0"
+    "@hyperledger/fabric-gateway": "1.13.0",
+    "@playwright/test": "1.66.1"
   },
   "engines": {
     "node": "^22.12.0",
@@ -37,6 +38,9 @@
     "ml:worker": "node --env-file=.env --env-file=.env.phase3 --env-file=.env.ml backend/dist/ml-worker-main.js",
     "ml:status": "node --env-file=.env --env-file=.env.phase3 backend/dist/ml-worker-main.js --status",
     "demo:ml": "node --env-file=.env --env-file=.env.phase3 --env-file=.env.ml scripts/demo-ml.mjs",
-    "test:phase4b": "npm run build --workspace @ledgershield/backend && node --env-file=.env --env-file=.env.phase3 --env-file=.env.ml --test tests/phase4b/*.test.mjs"
+    "test:phase4b": "npm run build --workspace @ledgershield/backend && node --env-file=.env --env-file=.env.phase3 --env-file=.env.ml --test tests/phase4b/*.test.mjs",
+    "test:frontend": "node --experimental-strip-types tests/dashboard/format.test.mjs",
+    "test:browser": "node --env-file=.env.phase3 node_modules/@playwright/test/cli.js test",
+    "dev:all": "node scripts/dev-dashboard.mjs"
   }
 }

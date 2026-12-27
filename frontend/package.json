@@ -8,8 +8,12 @@
     "build": "tsc --noEmit && vite build"
   },
   "dependencies": {
+    "@tanstack/react-query": "5.108.11",
+    "cytoscape": "3.35.1",
+    "lucide-react": "1.96.0",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@types/node": "22.20.8",

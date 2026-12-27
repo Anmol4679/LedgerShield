@@ -19,3 +19,8 @@ Phase 4A compares two Random Forests with temporal NetworkX features on syntheti
 | 6 | Compare transaction-only features with graph-derived features for both models. Study model disagreement and thresholds for the two banks. | Report precision, recall, PR-AUC, false holds and approvals required under each policy. Include variability across repeated seeded runs. |
 | 7 | Measure ledger and operational effects under workload, service restarts and conflicting updates. | Report commit latency, time to settlement or release, hold backlog and projection lag. Verify idempotency and reservation invariants under retries. |
 | 8 | Consolidate the evaluation, document limitations and add an interactive tracing view if time permits. | Supply scripts, seeds, configurations, metrics and representative traces so a teammate can reproduce the study. Relate claims to observed results and synthetic-data limits. |
+
+
+## Phase 5 dashboard
+
+The browser workspace presents bank-scoped accounts, payment initiation, ML-backed risk reports, two-bank review, bounded money-flow views, ledger audit, synthetic model analytics and live demo controls. Follow-up research can evaluate calibration and model drift with independent bank data sources and develop a dedicated read-only auditor role.

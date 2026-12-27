@@ -26,10 +26,11 @@ test("canonical prepared report independently binds the bank, input context, and
   assert.equal(a.report.score,b.report.score);
   assert.ok(preparedIntegrity(a));
   assert.ok(preparedIntegrity(b));
+  assert.ok(!preparedIntegrity({...a,featureValues:{amount_paise:101}}));
   assert.ok(!preparedIntegrity({...a,observedIndicators:["Changed observation"]}));
   assert.ok(!preparedIntegrity({...a,contextDigest:"e".repeat(64)}));
   assert.ok(!preparedIntegrity({...a,report:{...a.report,score:1}}));
-  assert.equal(a.report.explanation.method,indicatorCommitment(a.contextDigest,a.observedIndicators));
+  assert.equal(a.report.explanation.method,indicatorCommitment(a.contextDigest,a.observedIndicators,a.featureValues));
 });
 
 test("mismatched model, invalid score, bank impersonation and unexpected cutoff fail closed", () => {

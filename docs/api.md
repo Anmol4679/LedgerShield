@@ -72,3 +72,24 @@ Use `npm run report:store -- /path/to/report.json` to verify a supplied report a
 - `GET /ml/status` is reviewer-only and returns aggregate job counts, the latest worker heartbeat and eligible reservations waiting for an indexer.
 
 The worker first verifies the FastAPI report using the v1 serializer. It then sets the explanation method to `ctx-observed-v1-` plus the unpadded base64url SHA-256 of the UTF-8 JSON array `[contextDigest, observedIndicators]`. The input digest is SHA-256 over the exact UTF-8 JSON request bytes. The canonical report keeps its existing v1 shape, with the observation commitment in the method and an empty per-feature contribution array. The returned indicators describe context and are separate from individual feature attribution.
+
+## Phase 5 browser reads and fixture preparation
+
+The dashboard keeps its bearer token in memory and retrieves the authenticated principal from `GET /session`. The same credentials and participant rules apply to browser requests and direct HTTP calls.
+
+| Method and path | Scope and parameters |
+| --- | --- |
+| GET `/session` | Returns the authenticated principal’s bank and role. |
+| GET `/dashboard/activity` | Authorized reservations by current state, activity date, sender organization, scores and evidence source. Accepts `from` and `to` UTC filters. |
+| GET `/ledger/events` | Indexed valid transactions for owned accounts and visible payments. Search by `q` and page by `offset`. |
+| GET `/graph/settled` | The latest 250 settled edges within bank scope. Accepts `from`, `to`, and exact endpoint `account`. Returns a truncation flag. |
+| GET `/system/dependencies` | Independent peer heights, committed lifecycle definition when available, ML availability and model pin. Worker details require a reviewer. |
+| GET `/research/metrics` | Validated Phase 4A metrics from the configured local experiment run. |
+| GET `/research/charts/:name` | An allowlisted generated chart, served as an isolated image. |
+| GET `/demo/status` | Reports whether fixture preparation is enabled for the current principal and whether a cooldown applies. |
+| POST `/demo/scenarios` | Explicitly enabled Bank A operator only. Accepts `scenario` of `normal`, `review` or `rejection`. Returns fixture details and the validated reservation. |
+| GET `/demo/scenarios/:id/balances` | Bank A operator only. Returns both projected balances for a pair created by the active fixture process. |
+
+Payment lists also accept `sender` MSP and `sort=newest\|oldest\|amount`. Alert lists accept search, `status=resolved`, `minScore=6000\|8000`, and ordering. Newly created reports include an observed feature vector. The `ctx-observed-v2-` commitment extends the v1 JSON array with lexically sorted feature-name and value pairs. The canonical report retains its v1 shape. Earlier report hashes verify through their original commitment and have no stored feature vector.
+
+Demo preparation calls the existing authorized APIs for synthetic bootstrap and reservation. It accepts only a scenario enum, runs one fixture at a time, and applies a cooldown after every attempt. Balance lookups refer to a bounded cache of fixture account IDs. A failed fixture can leave valid partial bootstrap records. Search using the run identifier in the error response before starting a replacement.

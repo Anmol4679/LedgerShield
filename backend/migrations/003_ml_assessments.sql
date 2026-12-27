@@ -49,3 +49,4 @@ CREATE TABLE IF NOT EXISTS ledgershield_offchain.ml_worker_status (
   heartbeat timestamptz NOT NULL,
   last_result text NOT NULL
 );
+

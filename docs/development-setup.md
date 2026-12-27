@@ -243,3 +243,28 @@ npm run test:phase4b
 ~~~
 
 The final stages check original report hashes against Fabric and verify that a modified copy fails. Timing output reports graph retrieval, FastAPI round-trip, feature extraction, forest prediction and elapsed time from the signed reservation timestamp to persisted report verification. Per-bank values and transaction IDs are logged alongside balance snapshots. The live test output is written to the ignored `.phase4b/` directory.
+
+## Phase 5 dashboard
+
+See the [teacher demonstration](teacher-demo.md) for startup and separate bank sessions. Use the existing encrypted Fabric identities and ignored environment files. The additive migration stores observed feature vectors for new reports. The existing 003 migration bytes must match the recorded database checksum.
+
+~~~bash
+npm run db:migrate
+npm run dev:all
+npm run test:frontend
+npm run build
+~~~
+
+The frontend on `127.0.0.1:5173` proxies same-origin `/api` calls to Express on `127.0.0.1:3001`. Its production build can be served locally with `npm exec -w @ledgershield/frontend -- vite preview`. No tokens belong in Vite variables. The optional browser fixture endpoint needs `LS_BROWSER_DEMO=1`, `LS_ML_AUTOMATION=1`, and the private pinned inference configuration on the backend. The normal payment write requires only automatic assessment to be enabled.
+
+Install and run Playwright with the ordinary worker running:
+
+~~~bash
+export PLAYWRIGHT_BROWSERS_PATH="$PWD/.phase5/browsers"
+npx playwright install chromium
+npm run test:browser
+~~~
+
+If Chromium cannot launch due to missing shared libraries, use `npx playwright install-deps chromium` with the permissions appropriate to the host. For an isolated Ubuntu WSL setup, the missing packages can be unpacked into `.phase5/browser-deps` and added to `LD_LIBRARY_PATH` for the test process. Playwright output excludes traces and videos to keep authentication input and headers out of artifacts. The workflow stores synthetic outcomes in `.phase5/live-outcomes.json` and live screenshots under `docs/screenshots`.
+
+The browser suite leaves Fabric records in place. Run it separately from the Phase 4B demonstration and the Phase 3 regression, which reconciles a stable ledger tip. Use fresh synthetic IDs for repeats. The browser failure scenario intercepts a status request to exercise the UI; the Phase 4B live suite tests actual inference unavailability.

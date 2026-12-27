@@ -33,7 +33,7 @@ async function schedule(pool: Pool) {
 export async function preparedReport(pool: Pool, paymentId: string, msp: Organization): Promise<PreparedReport | undefined> {
   const { rows: [row] } = await pool.query<PreparedReport>(`SELECT report, canonical, report_hash AS "reportHash",
     context_digest AS "contextDigest", observed_indicators AS "observedIndicators",
-    context_ms AS "contextMs", inference_ms AS "inferenceMs", feature_ms AS "featureMs", prediction_ms AS "predictionMs"
+    feature_values AS "featureValues", context_ms AS "contextMs", inference_ms AS "inferenceMs", feature_ms AS "featureMs", prediction_ms AS "predictionMs"
     FROM ledgershield_offchain.ml_prepared_reports WHERE channel=$1 AND payment_id=$2 AND msp=$3`, [CHANNEL,paymentId,msp]);
   return row;
 }
@@ -41,10 +41,10 @@ export async function preparedReport(pool: Pool, paymentId: string, msp: Organiz
 async function storePrepared(pool: Pool, job: Job, value: PreparedReport) {
   await inTransaction(pool, async (db) => {
     await db.query(`INSERT INTO ledgershield_offchain.ml_prepared_reports
-      (channel,payment_id,msp,report,canonical,report_hash,context_digest,observed_indicators,context_ms,inference_ms,feature_ms,prediction_ms)
-      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`,
+      (channel,payment_id,msp,report,canonical,report_hash,context_digest,observed_indicators,context_ms,inference_ms,feature_ms,prediction_ms,feature_values)
+      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)`,
     [...key(job), value.report, value.canonical, value.reportHash, value.contextDigest, JSON.stringify(value.observedIndicators),
-      value.contextMs, value.inferenceMs, value.featureMs, value.predictionMs]);
+      value.contextMs, value.inferenceMs, value.featureMs, value.predictionMs, value.featureValues ?? null]);
     await db.query(`UPDATE ledgershield_offchain.ml_jobs SET state='PREPARED'
       WHERE channel=$1 AND payment_id=$2 AND msp=$3`, key(job));
   });

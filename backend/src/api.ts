@@ -10,6 +10,8 @@ import type { Principal, Role } from "./http-auth.js";
 import { checkpoint } from "./projection.js";
 import { decision, digest, id, identifier, paise, payment, positivePaise, reason, score, state, timestamp } from "./records.js";
 import type { Account, Payment } from "./records.js";
+import { attachDashboard } from "./dashboard.js";
+import { attachDashboardDemo } from "./dashboard-demo.js";
 import { attachMlReads } from "./ml-routes.js";
 import { submissionResponse, submitOnce } from "./submissions.js";
 
@@ -20,9 +22,9 @@ const paging = {
 const search = z.string().min(1).max(64).optional();
 const directions = z.enum(["incoming", "outgoing"]).optional();
 const paymentFilters = z.strictObject({ ...paging, q: search, direction: directions, status: state.optional(),
-  from: timestamp.optional(), to: timestamp.optional() });
+  from: timestamp.optional(), to: timestamp.optional(), sender: z.enum(["Org1MSP","Org2MSP"]).optional(), sort: z.enum(["newest","oldest","amount"]).optional() });
 const accountFilters = z.strictObject({ ...paging, q: search });
-const alertFilters = z.strictObject({ ...paging, status: z.enum(["HOLD", "SETTLED", "REJECTED"]).optional() });
+const alertFilters = z.strictObject({ ...paging, status: z.enum(["HOLD", "SETTLED", "REJECTED","resolved"]).optional(), q: search, minScore:z.enum(["6000","8000"]).optional(), sort:z.enum(["newest","oldest"]).optional() });
 const pageOnly = z.strictObject(paging);
 const paymentBody = z.strictObject({ paymentId: id, senderAccountId: id, receiverAccountId: id, amountPaise: positivePaise,
   assessmentMode: z.enum(["ml","bootstrap"]).optional() });
@@ -117,9 +119,11 @@ export function createApi({ pool, env, readCommitCode }: ApiOptions) {
       AND ($4::text IS NULL OR strpos(payment_id,$4)>0 OR strpos(sender_account_id,$4)>0 OR strpos(receiver_account_id,$4)>0)
       AND ($5::text IS NULL OR CASE WHEN $5='outgoing' THEN sender_msp=$2 ELSE receiver_msp=$2 END)
       AND ($6::timestamptz IS NULL OR created_at >= $6) AND ($7::timestamptz IS NULL OR created_at < $7)
-      ORDER BY created_at DESC, payment_id LIMIT $8 OFFSET $9`,
+      AND ($10::text IS NULL OR sender_msp=$10)
+      ORDER BY CASE WHEN $11='amount' THEN amount_paise END DESC,
+        CASE WHEN $11='oldest' THEN created_at END ASC, created_at DESC, payment_id LIMIT $8 OFFSET $9`,
     [CHANNEL, principal(response).msp, f.status ?? null, f.q ?? null, f.direction ?? null,
-      f.from ?? null, f.to ?? null, p.limit + 1, p.offset]);
+      f.from ?? null, f.to ?? null, p.limit + 1, p.offset, f.sender ?? null, f.sort ?? "newest"]);
     response.json(paged(rows.map(({ record }) => record), p));
   });
   api.get("/payments/:id", async (request, response) => {
@@ -152,16 +156,18 @@ export function createApi({ pool, env, readCommitCode }: ApiOptions) {
     const p = page(filters);
     const result = await pool.query(`SELECT a.payment_id AS "paymentId",hold_transaction_id AS "holdTransactionId",
       hold_block AS "holdBlock",risk_scores AS "riskScores",a.status,resolution_transaction_id AS "resolutionTransactionId",
-      sender_account_id AS "senderAccountId",receiver_account_id AS "receiverAccountId",
+      sender_account_id AS "senderAccountId",receiver_account_id AS "receiverAccountId",p.policy_version AS "policyVersion",
       COALESCE((SELECT jsonb_agg(jsonb_build_object('bank',j.msp,'state',j.state,
         'modelVersion',m.report->>'modelVersion','reportHash',m.report_hash,
         'observedIndicators',m.observed_indicators,'assessmentTransactionId',j.assessment_tx) ORDER BY j.msp)
         FROM ledgershield_offchain.ml_jobs j JOIN ledgershield_offchain.ml_prepared_reports m USING(channel,payment_id,msp)
         WHERE j.channel=a.channel AND j.payment_id=a.payment_id),'[]'::jsonb) AS "mlAssessments",
       opened_at AS "openedAt" FROM fraud_alerts a JOIN payments p USING(channel,payment_id)
-      WHERE a.channel=$1 AND ${participant} AND ($3::text IS NULL OR a.status=$3)
-      ORDER BY opened_at DESC,a.payment_id LIMIT $4 OFFSET $5`,
-    [CHANNEL, principal(response).msp, filters.status ?? null, p.limit + 1, p.offset]);
+      WHERE a.channel=$1 AND ${participant} AND ($3::text IS NULL OR a.status=$3 OR ($3='resolved' AND a.status<>'HOLD'))
+        AND ($6::text IS NULL OR strpos(a.payment_id,$6)>0 OR strpos(sender_account_id,$6)>0 OR strpos(receiver_account_id,$6)>0)
+        AND ($7::int IS NULL OR greatest((risk_scores->>'Org1MSP')::int,(risk_scores->>'Org2MSP')::int)>=$7)
+      ORDER BY CASE WHEN $8='oldest' THEN opened_at END ASC,opened_at DESC,a.payment_id LIMIT $4 OFFSET $5`,
+    [CHANNEL, principal(response).msp, filters.status ?? null, p.limit + 1, p.offset, filters.q ?? null,filters.minScore ?? null,filters.sort ?? "newest"]);
     response.json(paged(result.rows, p));
   });
   api.get("/ledger/status", async (_request, response) => {
@@ -176,6 +182,8 @@ export function createApi({ pool, env, readCommitCode }: ApiOptions) {
   });
 
   attachMlReads(api, pool, visiblePayment);
+  attachDashboard(api,pool);
+  attachDashboardDemo(api,pool,env);
 
   function write(path: string, role: Role, transaction: string,
     args: (value: unknown, paymentId?: string) => string[], hasPayment = false) {

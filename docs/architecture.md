@@ -11,7 +11,7 @@ LedgerShield will test whether two independent, graph-derived risk attestations 
 | Express and Fabric Gateway | Expose principal-scoped APIs, submit transactions with the appropriate Fabric client identity and check commit status before reporting outcomes. [Fabric Gateway](https://hyperledger-fabric.readthedocs.io/en/release-2.5/gateway.html) |
 | FastAPI risk service | Compute NetworkX graph features and score candidate payments with Logistic Regression and Random Forest. Simulate separate Bank A and Bank B assessment contexts with versioned model, graph and feature inputs. |
 | PostgreSQL | Store off-chain risk reports, graph projections, alert delivery state and dashboard indexes. Rebuild ledger-derived views from valid committed events. |
-| React | Provide bank reviewer and simulated regulator views in later phases. Cytoscape.js is planned for interactive money-flow tracing. |
+| React | Render scoped banking, audit and research views. Cytoscape.js visualizes authorized settled transfers. |
 
 `Org1MSP` represents Bank A and `Org2MSP` represents Bank B. A Gateway signer must match the requesting service or reviewer identity. Endorsement and reviewer approval are separate controls. The simulated regulator will receive authorized read-only views through the API.
 
@@ -93,7 +93,7 @@ flowchart LR
     Worker -->|Bank-authenticated context| ML["Loopback graph inference"]
     Worker -->|Canonical report before submission| PG
     Worker -->|Two individually authenticated attestations| Fabric
-    API --> React["Future React dashboard"]
+    API --> React["LedgerShield React dashboard"]
 ~~~
 
 The indexer reads full public blocks with a channel member that has no application write role. It checks each transaction's validation code, follows block-header links, and decodes public LedgerShield key-value writes. This reconstructs every affected account or assessment at its original ledger position, including when the decisive event carries a narrower payload. Raw envelopes, certificates and transient data are kept out of PostgreSQL.
@@ -121,3 +121,10 @@ Each bank uses its own existing CA-backed assessor and loopback inference creden
 Workers serialize local job attempts using a PostgreSQL advisory lock. Unique rows prevent duplicate scheduling. The worker verifies the inference report, adds a commitment to the exact input digest and ordered observations, and archives its canonical UTF-8 text before creating an attestation proposal. A transaction ID is recorded durably before submission. Unknown outcomes are resolved using the recorded ID and authoritative assessment reads. An exact on-chain match completes the job, and a conflicting assessment pauses it for inspection. After a confirmed MVCC conflict or a failed endorsement, a new proposal can reuse the immutable prepared report. Recoverable failures back off with a retry limit. Fabric remains authoritative for the payment and balances. [Fabric commit and validation](https://hyperledger-fabric.readthedocs.io/en/release-2.5/gateway.html) · [PostgreSQL advisory locks](https://www.postgresql.org/docs/16/explicit-locking.html)
 
 The checkpoint and the matching reservation hash establish the indexed prefix boundary. Projection rows remain a trusted derived read model and can be checked using reconciliation or an independent replay. The report hash establishes integrity for the canonical report and its context and observation digests. Model accuracy and faithful execution require separate evidence. The academic demo uses synthetic payments and existing local identities.
+
+
+## Phase 5 browser boundary
+
+Vite serves the local React application and proxies API traffic to loopback Express. Authentication binds a memory-only browser credential to a server-derived bank and role. Every write still uses the CA-enrolled signer assigned by Express and the unchanged Fabric contract. The dashboard polls relevant views, distinguishes validated commits from indexed state, and reconciles ambiguous writes with their original idempotency key.
+
+The visual graph is bounded and linked to individual settled transfers. Reservation-time investigation reads a participant-visible subset of the worker’s consortium-authorized snapshot. Frontend tamper verification hashes a copy of canonical report bytes and leaves the report store untouched. The health display probes both peer endpoints, the projection, and the FastAPI model endpoint independently. The Browser Demo uses a narrowly scoped operator-only preparation route. Review decisions remain exclusively in the authenticated reviewer workflow.

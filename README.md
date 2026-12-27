@@ -39,3 +39,8 @@ Phase 4B connects opt-in synthetic reservations to the pinned graph model throug
 | `scripts/` | Local setup, Fabric lifecycle, CA enrollment and Gateway demonstration |
 | `tests/` | Service checks, contract unit tests and live Fabric integration tests |
 | `docs/` | Architecture, roadmap and development instructions |
+
+
+## Phase 5 browser dashboard
+
+Open [LedgerShield](http://127.0.0.1:5173) after startup. Use the [development guide](docs/development-setup.md#phase-5-dashboard) to bring up the local services, then follow the [teacher demo](docs/teacher-demo.md) for a live ML payment, separate bank reviews, report verification and screenshots. The [user guide](docs/frontend-user-guide.md) covers everyday navigation and role restrictions.
