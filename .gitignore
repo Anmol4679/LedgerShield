@@ -37,3 +37,6 @@ __pycache__/
 .phase4b/
 
 .phase5/
+
+# Phase 6 raw synthetic experiment runs
+.phase6/

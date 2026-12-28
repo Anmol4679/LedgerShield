@@ -268,3 +268,7 @@ npm run test:browser
 If Chromium cannot launch due to missing shared libraries, use `npx playwright install-deps chromium` with the permissions appropriate to the host. For an isolated Ubuntu WSL setup, the missing packages can be unpacked into `.phase5/browser-deps` and added to `LD_LIBRARY_PATH` for the test process. Playwright output excludes traces and videos to keep authentication input and headers out of artifacts. The workflow stores synthetic outcomes in `.phase5/live-outcomes.json` and live screenshots under `docs/screenshots`.
 
 The browser suite leaves Fabric records in place. Run it separately from the Phase 4B demonstration and the Phase 3 regression, which reconciles a stable ledger tip. Use fresh synthetic IDs for repeats. The browser failure scenario intercepts a status request to exercise the UI; the Phase 4B live suite tests actual inference unavailability.
+
+## Phase 6 research runs
+
+Follow the [research reproduction commands](research/phase6/README.md#reproduce). Run the bounded ledger benchmark on the existing local test network during a quiet period, with the ordinary assessment worker running. Use a new output directory for each run. ML model fitting for Phase 6 occurs entirely offline after the timed ledger run. The dashboard reads the checked-in aggregate artifact snapshot and online service probes separately.

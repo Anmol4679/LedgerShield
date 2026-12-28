@@ -24,3 +24,7 @@ Phase 4A compares two Random Forests with temporal NetworkX features on syntheti
 ## Phase 5 dashboard
 
 The browser workspace presents bank-scoped accounts, payment initiation, ML-backed risk reports, two-bank review, bounded money-flow views, ledger audit, synthetic model analytics and live demo controls. Follow-up research can evaluate calibration and model drift with independent bank data sources and develop a dedicated read-only auditor role.
+
+## Phase 6 evaluation
+
+The [research evaluation](research/phase6/README.md) records a bounded four-level Fabric workload, an independently seeded synthetic holdout, feature ablations, threshold sensitivity, and a threat model tied to new and earlier evidence. The research panels display the measured aggregates alongside the existing dashboard.

@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "modelVersion": "ls-rf-temporal-graph-v1-73d78fb1896c",
+  "modelDigest": "73d78fb1896cd6606cafad2843d47af7a12d78958c16cca073335bf71fe0d57c",
+  "datasetSha256": "01d17ab9bc995898a49434a0eb6c20c42e33232976b578ec7cde5f265581eb2a",
+  "method": "predictions on the first 200 held-out rows after 10 warm-up rows, with precomputed features",
+  "scikitLearnVersion": "1.10.0",
+  "forestJobs": 1,
+  "processCpu": {
+    "n": 200,
+    "medianMs": 4.9182109999999994,
+    "meanMs": 5.346446085,
+    "p95Ms": 7.464237
+  },
+  "wallClock": {
+    "n": 200,
+    "medianMs": 4.924678,
+    "meanMs": 5.352534694999999,
+    "p95Ms": 7.469944
+  }
+}

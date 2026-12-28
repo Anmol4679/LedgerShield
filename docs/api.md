@@ -93,3 +93,7 @@ The dashboard keeps its bearer token in memory and retrieves the authenticated p
 Payment lists also accept `sender` MSP and `sort=newest\|oldest\|amount`. Alert lists accept search, `status=resolved`, `minScore=6000\|8000`, and ordering. Newly created reports include an observed feature vector. The `ctx-observed-v2-` commitment extends the v1 JSON array with lexically sorted feature-name and value pairs. The canonical report retains its v1 shape. Earlier report hashes verify through their original commitment and have no stored feature vector.
 
 Demo preparation calls the existing authorized APIs for synthetic bootstrap and reservation. It accepts only a scenario enum, runs one fixture at a time, and applies a cooldown after every attempt. Balance lookups refer to a bounded cache of fixture account IDs. A failed fixture can leave valid partial bootstrap records. Search using the run identifier in the error response before starting a replacement.
+
+## Phase 6 research artifacts
+
+Authenticated reads `GET /research/phase6/ml` and `GET /research/phase6/ledger` expose schema-validated aggregates from the published local research run. These reads do not access raw benchmark transactions, credentials, or model bytes. `GET /research/phase6/charts/:name` serves allowlisted SVG images with an isolated content security policy. This is a recorded test snapshot. Continue to use the system dependency and ledger status routes for live health.

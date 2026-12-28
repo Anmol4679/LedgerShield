@@ -1,0 +1,880 @@
+{
+  "schemaVersion": 1,
+  "run": "77f3d78642d",
+  "startedAt": "2026-12-28T07:36:19.437Z",
+  "config": {
+    "levels": [
+      1,
+      2,
+      4,
+      8
+    ],
+    "samplesPerLevel": 16,
+    "contentionWaves": 3,
+    "mlWaves": 1,
+    "amountPaise": "10000",
+    "openingBalancePaise": "1000000",
+    "indexPollMs": 50,
+    "load": "closed-loop per lane; synthetic stages serial; synchronized contention endorsement barrier"
+  },
+  "model": {
+    "modelVersion": "ls-rf-temporal-graph-v1-73d78fb1896c",
+    "modelDigest": "73d78fb1896cd6606cafad2843d47af7a12d78958c16cca073335bf71fe0d57c",
+    "featureSchemaVersion": "temporal-graph-v1",
+    "dependencies": {
+      "numpy": "2.5.5",
+      "pandas": "3.1.2",
+      "scikit-learn": "1.10.0",
+      "joblib": "1.6.0",
+      "networkx": "3.7"
+    }
+  },
+  "environment": {
+    "platform": "linux",
+    "kernel": "6.18.58.1-microsoft-standard-WSL2",
+    "logicalCpus": 8,
+    "cpu": "11th Gen Intel(R) Core(TM) i7-1185G7 @ 3.00GHz",
+    "memoryBytes": 8163852288,
+    "node": "v22.24.0",
+    "npm": "10.9.9",
+    "baseCommit": "754b61241cc6f056d4de6e40890f831fc154bfe0",
+    "harnessSha256": "776ff23dd412cfece627ad9f705a214ee2d7a0458f8e07d1e19a0aa564a1dea5",
+    "fabricGatewayVersion": "1.13.0",
+    "docker": "29.10.2",
+    "containers": [
+      "/peer0.org1.example.com hyperledger/fabric-peer:latest 0 0",
+      "/peer0.org2.example.com hyperledger/fabric-peer:latest 0 0",
+      "/orderer.example.com hyperledger/fabric-orderer:latest 0 0",
+      "/ledgershield-postgres-1 postgres:16-bookworm 0 0"
+    ],
+    "topology": "one local WSL2 host, two peers, one orderer, dual-peer endorsement; no WAN"
+  },
+  "initialBlock": "631",
+  "finalBlock": "809",
+  "completedAt": "2026-12-28T07:42:34.329Z",
+  "complete": true,
+  "indexObservationFailures": 0,
+  "unobservedValidCommits": 0,
+  "synthetic": [
+    {
+      "concurrency": 1,
+      "lifecycle": {
+        "n": 16,
+        "medianMs": 67895.4542005,
+        "meanMs": 67894.50289231249,
+        "p95Ms": 67916.04087800001
+      },
+      "combined": {
+        "attempts": 48,
+        "valid": 48,
+        "invalid": 0,
+        "mvcc": 0,
+        "rejected": 0,
+        "unknown": 0,
+        "elapsedMs": 98811.885391,
+        "validTps": 0.4857715224242846,
+        "validLatency": {
+          "n": 48,
+          "medianMs": 2057.139514999999,
+          "meanMs": 2058.5396810416673,
+          "p95Ms": 2072.733254999999
+        },
+        "invalidLatency": {
+          "n": 0,
+          "medianMs": null,
+          "meanMs": null,
+          "p95Ms": null
+        },
+        "indexDelay": {
+          "n": 48,
+          "medianMs": 37.20911199999318,
+          "meanMs": 37.32849868749952,
+          "p95Ms": 62.30275399998936
+        }
+      },
+      "stages": {
+        "reservation": {
+          "attempts": 16,
+          "valid": 16,
+          "invalid": 0,
+          "mvcc": 0,
+          "rejected": 0,
+          "unknown": 0,
+          "elapsedMs": 32950.372992,
+          "validTps": 0.4855787217912414,
+          "validLatency": {
+            "n": 16,
+            "medianMs": 2057.4715499999984,
+            "meanMs": 2059.3484404375004,
+            "p95Ms": 2078.090263
+          },
+          "invalidLatency": {
+            "n": 0,
+            "medianMs": null,
+            "meanMs": null,
+            "p95Ms": null
+          },
+          "indexDelay": {
+            "n": 16,
+            "medianMs": 32.161968499996874,
+            "meanMs": 35.15216143750024,
+            "p95Ms": 61.728800000000774
+          }
+        },
+        "attestation": {
+          "attempts": 16,
+          "valid": 16,
+          "invalid": 0,
+          "mvcc": 0,
+          "rejected": 0,
+          "unknown": 0,
+          "elapsedMs": 32908.712011,
+          "validTps": 0.48619344308132967,
+          "validLatency": {
+            "n": 16,
+            "medianMs": 2056.078749000004,
+            "meanMs": 2056.760441624999,
+            "p95Ms": 2072.022441000001
+          },
+          "invalidLatency": {
+            "n": 0,
+            "medianMs": null,
+            "meanMs": null,
+            "p95Ms": null
+          },
+          "indexDelay": {
+            "n": 16,
+            "medianMs": 33.31347900000401,
+            "meanMs": 34.67847556249944,
+            "p95Ms": 59.61578500000178
+          }
+        },
+        "settlement": {
+          "attempts": 16,
+          "valid": 16,
+          "invalid": 0,
+          "mvcc": 0,
+          "rejected": 0,
+          "unknown": 0,
+          "elapsedMs": 32952.74959199999,
+          "validTps": 0.4855437011509459,
+          "validLatency": {
+            "n": 16,
+            "medianMs": 2059.603874500004,
+            "meanMs": 2059.5101610625015,
+            "p95Ms": 2078.2508039999957
+          },
+          "invalidLatency": {
+            "n": 0,
+            "medianMs": null,
+            "meanMs": null,
+            "p95Ms": null
+          },
+          "indexDelay": {
+            "n": 16,
+            "medianMs": 47.38820349999878,
+            "meanMs": 42.15485906249887,
+            "p95Ms": 65.03761299999314
+          }
+        }
+      }
+    },
+    {
+      "concurrency": 2,
+      "lifecycle": {
+        "n": 16,
+        "medianMs": 35039.32827299999,
+        "meanMs": 35044.16016868749,
+        "p95Ms": 35080.03213400001
+      },
+      "combined": {
+        "attempts": 48,
+        "valid": 48,
+        "invalid": 0,
+        "mvcc": 0,
+        "rejected": 0,
+        "unknown": 0,
+        "elapsedMs": 49510.057665,
+        "validTps": 0.9694999816962948,
+        "validLatency": {
+          "n": 48,
+          "medianMs": 2062.304873999994,
+          "meanMs": 2062.814749916667,
+          "p95Ms": 2083.973628000007
+        },
+        "invalidLatency": {
+          "n": 0,
+          "medianMs": null,
+          "meanMs": null,
+          "p95Ms": null
+        },
+        "indexDelay": {
+          "n": 48,
+          "medianMs": 39.65713000000687,
+          "meanMs": 40.29142647916706,
+          "p95Ms": 66.01929100000416
+        }
+      },
+      "stages": {
+        "reservation": {
+          "attempts": 16,
+          "valid": 16,
+          "invalid": 0,
+          "mvcc": 0,
+          "rejected": 0,
+          "unknown": 0,
+          "elapsedMs": 16487.822352000003,
+          "validTps": 0.9704131727292156,
+          "validLatency": {
+            "n": 16,
+            "medianMs": 2061.238645499994,
+            "meanMs": 2060.8890599999977,
+            "p95Ms": 2071.119771999991
+          },
+          "invalidLatency": {
+            "n": 0,
+            "medianMs": null,
+            "meanMs": null,
+            "p95Ms": null
+          },
+          "indexDelay": {
+            "n": 16,
+            "medianMs": 40.93707149999682,
+            "meanMs": 41.00110806249904,
+            "p95Ms": 60.98362499999348
+          }
+        },
+        "attestation": {
+          "attempts": 16,
+          "valid": 16,
+          "invalid": 0,
+          "mvcc": 0,
+          "rejected": 0,
+          "unknown": 0,
+          "elapsedMs": 16455.89176900001,
+          "validTps": 0.9722961371282942,
+          "validLatency": {
+            "n": 16,
+            "medianMs": 2055.0848115000117,
+            "meanMs": 2056.875155437502,
+            "p95Ms": 2071.0671930000244
+          },
+          "invalidLatency": {
+            "n": 0,
+            "medianMs": null,
+            "meanMs": null,
+            "p95Ms": null
+          },
+          "indexDelay": {
+            "n": 16,
+            "medianMs": 33.82957949998672,
+            "meanMs": 32.09212093750102,
+            "p95Ms": 47.700462000007974
+          }
+        },
+        "settlement": {
+          "attempts": 16,
+          "valid": 16,
+          "invalid": 0,
+          "mvcc": 0,
+          "rejected": 0,
+          "unknown": 0,
+          "elapsedMs": 16566.319455999997,
+          "validTps": 0.9658150105396592,
+          "validLatency": {
+            "n": 16,
+            "medianMs": 2067.2371580000035,
+            "meanMs": 2070.6800343125014,
+            "p95Ms": 2092.459136999998
+          },
+          "invalidLatency": {
+            "n": 0,
+            "medianMs": null,
+            "meanMs": null,
+            "p95Ms": null
+          },
+          "indexDelay": {
+            "n": 16,
+            "medianMs": 42.22626450000098,
+            "meanMs": 47.78105043750111,
+            "p95Ms": 69.05686100001913
+          }
+        }
+      }
+    },
+    {
+      "concurrency": 4,
+      "lifecycle": {
+        "n": 16,
+        "medianMs": 18671.193804499984,
+        "meanMs": 18670.343136999996,
+        "p95Ms": 18703.190533000015
+      },
+      "combined": {
+        "attempts": 48,
+        "valid": 48,
+        "invalid": 0,
+        "mvcc": 0,
+        "rejected": 0,
+        "unknown": 0,
+        "elapsedMs": 24899.912614,
+        "validTps": 1.9277176086558614,
+        "validLatency": {
+          "n": 48,
+          "medianMs": 2071.270378999994,
+          "meanMs": 2074.5391266875013,
+          "p95Ms": 2104.247503999999
+        },
+        "invalidLatency": {
+          "n": 0,
+          "medianMs": null,
+          "meanMs": null,
+          "p95Ms": null
+        },
+        "indexDelay": {
+          "n": 48,
+          "medianMs": 38.426512499994715,
+          "meanMs": 44.36934874999739,
+          "p95Ms": 85.9480629999889
+        }
+      },
+      "stages": {
+        "reservation": {
+          "attempts": 16,
+          "valid": 16,
+          "invalid": 0,
+          "mvcc": 0,
+          "rejected": 0,
+          "unknown": 0,
+          "elapsedMs": 8262.718945999979,
+          "validTps": 1.9364085968028326,
+          "validLatency": {
+            "n": 16,
+            "medianMs": 2062.8509574999916,
+            "meanMs": 2065.235450562499,
+            "p95Ms": 2082.4356310000003
+          },
+          "invalidLatency": {
+            "n": 0,
+            "medianMs": null,
+            "meanMs": null,
+            "p95Ms": null
+          },
+          "indexDelay": {
+            "n": 16,
+            "medianMs": 38.733063499996206,
+            "meanMs": 38.16365274999771,
+            "p95Ms": 45.30538000000524
+          }
+        },
+        "attestation": {
+          "attempts": 16,
+          "valid": 16,
+          "invalid": 0,
+          "mvcc": 0,
+          "rejected": 0,
+          "unknown": 0,
+          "elapsedMs": 8278.343307999981,
+          "validTps": 1.9327538620605411,
+          "validLatency": {
+            "n": 16,
+            "medianMs": 2069.696185000008,
+            "meanMs": 2069.105270125001,
+            "p95Ms": 2074.989023000002
+          },
+          "invalidLatency": {
+            "n": 0,
+            "medianMs": null,
+            "meanMs": null,
+            "p95Ms": null
+          },
+          "indexDelay": {
+            "n": 16,
+            "medianMs": 36.561729499997455,
+            "meanMs": 36.37917556249886,
+            "p95Ms": 42.31048300000839
+          }
+        },
+        "settlement": {
+          "attempts": 16,
+          "valid": 16,
+          "invalid": 0,
+          "mvcc": 0,
+          "rejected": 0,
+          "unknown": 0,
+          "elapsedMs": 8358.824300000007,
+          "validTps": 1.9141447918698309,
+          "validLatency": {
+            "n": 16,
+            "medianMs": 2087.6302244999824,
+            "meanMs": 2089.276659375004,
+            "p95Ms": 2114.126178000006
+          },
+          "invalidLatency": {
+            "n": 0,
+            "medianMs": null,
+            "meanMs": null,
+            "p95Ms": null
+          },
+          "indexDelay": {
+            "n": 16,
+            "medianMs": 57.24685850000242,
+            "meanMs": 58.56521793749562,
+            "p95Ms": 86.22935499998857
+          }
+        }
+      }
+    },
+    {
+      "concurrency": 8,
+      "lifecycle": {
+        "n": 16,
+        "medianMs": 10605.919621500012,
+        "meanMs": 10608.27755825,
+        "p95Ms": 10662.199053999997
+      },
+      "combined": {
+        "attempts": 48,
+        "valid": 48,
+        "invalid": 0,
+        "mvcc": 0,
+        "rejected": 0,
+        "unknown": 0,
+        "elapsedMs": 12749.629175999988,
+        "validTps": 3.7648153791292702,
+        "validLatency": {
+          "n": 48,
+          "medianMs": 2126.66371600001,
+          "meanMs": 2122.7687987916684,
+          "p95Ms": 2182.7137949999887
+        },
+        "invalidLatency": {
+          "n": 0,
+          "medianMs": null,
+          "meanMs": null,
+          "p95Ms": null
+        },
+        "indexDelay": {
+          "n": 48,
+          "medianMs": 70.85591800000111,
+          "meanMs": 78.42908372916463,
+          "p95Ms": 107.44278000001214
+        }
+      },
+      "stages": {
+        "reservation": {
+          "attempts": 16,
+          "valid": 16,
+          "invalid": 0,
+          "mvcc": 0,
+          "rejected": 0,
+          "unknown": 0,
+          "elapsedMs": 4257.684865000017,
+          "validTps": 3.757910814754472,
+          "validLatency": {
+            "n": 16,
+            "medianMs": 2125.749490000002,
+            "meanMs": 2125.590303000001,
+            "p95Ms": 2186.5065189999877
+          },
+          "invalidLatency": {
+            "n": 0,
+            "medianMs": null,
+            "meanMs": null,
+            "p95Ms": null
+          },
+          "indexDelay": {
+            "n": 16,
+            "medianMs": 69.39152299999841,
+            "meanMs": 66.21508856249966,
+            "p95Ms": 71.37176000000909
+          }
+        },
+        "attestation": {
+          "attempts": 16,
+          "valid": 16,
+          "invalid": 0,
+          "mvcc": 0,
+          "rejected": 0,
+          "unknown": 0,
+          "elapsedMs": 4267.729275999998,
+          "validTps": 3.7490662985530965,
+          "validLatency": {
+            "n": 16,
+            "medianMs": 2131.050183000014,
+            "meanMs": 2132.1862043125,
+            "p95Ms": 2151.41201
+          },
+          "invalidLatency": {
+            "n": 0,
+            "medianMs": null,
+            "meanMs": null,
+            "p95Ms": null
+          },
+          "indexDelay": {
+            "n": 16,
+            "medianMs": 61.461469499990926,
+            "meanMs": 67.44941424999706,
+            "p95Ms": 88.41076199998497
+          }
+        },
+        "settlement": {
+          "attempts": 16,
+          "valid": 16,
+          "invalid": 0,
+          "mvcc": 0,
+          "rejected": 0,
+          "unknown": 0,
+          "elapsedMs": 4224.170542999986,
+          "validTps": 3.7877258593439453,
+          "validLatency": {
+            "n": 16,
+            "medianMs": 2110.7330265000055,
+            "meanMs": 2110.5298890625036,
+            "p95Ms": 2138.2007050000248
+          },
+          "invalidLatency": {
+            "n": 0,
+            "medianMs": null,
+            "meanMs": null,
+            "p95Ms": null
+          },
+          "indexDelay": {
+            "n": 16,
+            "medianMs": 99.25830999999016,
+            "meanMs": 101.62274837499717,
+            "p95Ms": 111.58288000000175
+          }
+        }
+      }
+    }
+  ],
+  "contention": [
+    {
+      "concurrency": 1,
+      "waves": 3,
+      "attempts": 3,
+      "valid": 3,
+      "invalid": 0,
+      "mvcc": 0,
+      "rejected": 0,
+      "unknown": 0,
+      "elapsedMs": 6157.725796000013,
+      "validTps": 0.48719285323629785,
+      "validLatency": {
+        "n": 3,
+        "medianMs": 2054.986149000004,
+        "meanMs": 2052.531591666668,
+        "p95Ms": 2056.724568000005
+      },
+      "invalidLatency": {
+        "n": 0,
+        "medianMs": null,
+        "meanMs": null,
+        "p95Ms": null
+      },
+      "indexDelay": {
+        "n": 0,
+        "medianMs": null,
+        "meanMs": null,
+        "p95Ms": null
+      }
+    },
+    {
+      "concurrency": 2,
+      "waves": 3,
+      "attempts": 6,
+      "valid": 3,
+      "invalid": 3,
+      "mvcc": 3,
+      "rejected": 0,
+      "unknown": 0,
+      "elapsedMs": 6169.811052000005,
+      "validTps": 0.48623855329046434,
+      "validLatency": {
+        "n": 3,
+        "medianMs": 2055.459644000017,
+        "meanMs": 2055.911663000016,
+        "p95Ms": 2058.016953000013
+      },
+      "invalidLatency": {
+        "n": 3,
+        "medianMs": 2056.3534079999954,
+        "meanMs": 2055.7105376666586,
+        "p95Ms": 2057.3148609999917
+      },
+      "indexDelay": {
+        "n": 0,
+        "medianMs": null,
+        "meanMs": null,
+        "p95Ms": null
+      }
+    },
+    {
+      "concurrency": 4,
+      "waves": 3,
+      "attempts": 12,
+      "valid": 3,
+      "invalid": 9,
+      "mvcc": 9,
+      "rejected": 0,
+      "unknown": 0,
+      "elapsedMs": 6284.860002000001,
+      "validTps": 0.4773376016403427,
+      "validLatency": {
+        "n": 3,
+        "medianMs": 2091.7726630000107,
+        "meanMs": 2092.027521333337,
+        "p95Ms": 2126.0248520000023
+      },
+      "invalidLatency": {
+        "n": 9,
+        "medianMs": 2094.331141999981,
+        "meanMs": 2093.3441751111113,
+        "p95Ms": 2127.5430399999896
+      },
+      "indexDelay": {
+        "n": 0,
+        "medianMs": null,
+        "meanMs": null,
+        "p95Ms": null
+      }
+    },
+    {
+      "concurrency": 8,
+      "waves": 3,
+      "attempts": 24,
+      "valid": 3,
+      "invalid": 21,
+      "mvcc": 21,
+      "rejected": 0,
+      "unknown": 0,
+      "elapsedMs": 6334.323189999966,
+      "validTps": 0.4736101884943474,
+      "validLatency": {
+        "n": 3,
+        "medianMs": 2096.015646999993,
+        "meanMs": 2109.2923680000044,
+        "p95Ms": 2144.1353649999946
+      },
+      "invalidLatency": {
+        "n": 21,
+        "medianMs": 2095.4619400000083,
+        "meanMs": 2107.5489211428517,
+        "p95Ms": 2145.5883759999997
+      },
+      "indexDelay": {
+        "n": 0,
+        "medianMs": null,
+        "meanMs": null,
+        "p95Ms": null
+      }
+    }
+  ],
+  "ml": [
+    {
+      "concurrency": 1,
+      "attemptedPayments": 1,
+      "verifiedPayments": 1,
+      "elapsedMs": 7362.2266610000515,
+      "outcomes": {
+        "SETTLED": 1
+      },
+      "reservationHttp": {
+        "n": 1,
+        "medianMs": 2217.1168670000043,
+        "meanMs": 2217.1168670000043,
+        "p95Ms": 2217.1168670000043
+      },
+      "lifecycle": {
+        "n": 1,
+        "medianMs": 7263.9979339999845,
+        "meanMs": 7263.9979339999845,
+        "p95Ms": 7263.9979339999845
+      },
+      "verificationHttp": {
+        "n": 1,
+        "medianMs": 80.54471300001023,
+        "meanMs": 80.54471300001023,
+        "p95Ms": 80.54471300001023
+      },
+      "featureMs": {
+        "n": 2,
+        "medianMs": 6.667023499176139,
+        "meanMs": 6.667023499176139,
+        "p95Ms": 11.633684000116773
+      },
+      "predictionMs": {
+        "n": 2,
+        "medianMs": 34.75485850140103,
+        "meanMs": 34.75485850140103,
+        "p95Ms": 63.84550900111208
+      },
+      "inferenceHttpMs": {
+        "n": 2,
+        "medianMs": 118.78653699997813,
+        "meanMs": 118.78653699997813,
+        "p95Ms": 220.64007199928164
+      },
+      "contextMs": {
+        "n": 2,
+        "medianMs": 44.46143999975175,
+        "meanMs": 44.46143999975175,
+        "p95Ms": 73.57789899967611
+      }
+    },
+    {
+      "concurrency": 2,
+      "attemptedPayments": 2,
+      "verifiedPayments": 2,
+      "elapsedMs": 11473.024023000035,
+      "outcomes": {
+        "SETTLED": 2
+      },
+      "reservationHttp": {
+        "n": 2,
+        "medianMs": 2107.121056999982,
+        "meanMs": 2107.121056999982,
+        "p95Ms": 2107.4106160000083
+      },
+      "lifecycle": {
+        "n": 2,
+        "medianMs": 9289.672636000003,
+        "meanMs": 9289.672636000003,
+        "p95Ms": 11433.95165100001
+      },
+      "verificationHttp": {
+        "n": 2,
+        "medianMs": 31.541766500013182,
+        "meanMs": 31.541766500013182,
+        "p95Ms": 32.5321170000243
+      },
+      "featureMs": {
+        "n": 4,
+        "medianMs": 1.0269320009683724,
+        "meanMs": 1.1348540010658326,
+        "p95Ms": 1.533845999801997
+      },
+      "predictionMs": {
+        "n": 4,
+        "medianMs": 5.364573000406381,
+        "meanMs": 5.506928249815246,
+        "p95Ms": 6.5000559989130124
+      },
+      "inferenceHttpMs": {
+        "n": 4,
+        "medianMs": 13.779946500435472,
+        "meanMs": 14.120785750448704,
+        "p95Ms": 16.17662600055337
+      },
+      "contextMs": {
+        "n": 4,
+        "medianMs": 9.761210500262678,
+        "meanMs": 9.906440999824554,
+        "p95Ms": 12.05438599921763
+      }
+    },
+    {
+      "concurrency": 4,
+      "attemptedPayments": 4,
+      "verifiedPayments": 4,
+      "elapsedMs": 20032.852139999974,
+      "outcomes": {
+        "SETTLED": 4
+      },
+      "reservationHttp": {
+        "n": 4,
+        "medianMs": 2110.1186425000196,
+        "meanMs": 2109.3461282500066,
+        "p95Ms": 2111.133320999972
+      },
+      "lifecycle": {
+        "n": 4,
+        "medianMs": 13578.418374500005,
+        "meanMs": 13578.608861500004,
+        "p95Ms": 19998.25851299998
+      },
+      "verificationHttp": {
+        "n": 4,
+        "medianMs": 30.00158250000095,
+        "meanMs": 31.668187750008656,
+        "p95Ms": 42.02973100001691
+      },
+      "featureMs": {
+        "n": 8,
+        "medianMs": 1.071432499884395,
+        "meanMs": 1.2512341254478088,
+        "p95Ms": 1.7590260031283833
+      },
+      "predictionMs": {
+        "n": 8,
+        "medianMs": 5.30371899731108,
+        "meanMs": 5.786824749520747,
+        "p95Ms": 7.8189940031734295
+      },
+      "inferenceHttpMs": {
+        "n": 8,
+        "medianMs": 13.696645500138402,
+        "meanMs": 15.236905000172555,
+        "p95Ms": 24.587999999523163
+      },
+      "contextMs": {
+        "n": 8,
+        "medianMs": 10.504305999726057,
+        "meanMs": 10.76411887514405,
+        "p95Ms": 14.041108001023531
+      }
+    },
+    {
+      "concurrency": 8,
+      "attemptedPayments": 8,
+      "verifiedPayments": 8,
+      "elapsedMs": 36936.366723000014,
+      "outcomes": {
+        "SETTLED": 8
+      },
+      "reservationHttp": {
+        "n": 8,
+        "medianMs": 2119.5746100000106,
+        "meanMs": 2119.583934625007,
+        "p95Ms": 2122.9679400000023
+      },
+      "lifecycle": {
+        "n": 8,
+        "medianMs": 22034.835997000017,
+        "meanMs": 22033.355480250008,
+        "p95Ms": 36897.313232000044
+      },
+      "verificationHttp": {
+        "n": 8,
+        "medianMs": 29.672284000000218,
+        "meanMs": 30.619625250001263,
+        "p95Ms": 35.31712600000901
+      },
+      "featureMs": {
+        "n": 16,
+        "medianMs": 0.9676355039118789,
+        "meanMs": 1.0735650639617234,
+        "p95Ms": 2.274251004564576
+      },
+      "predictionMs": {
+        "n": 16,
+        "medianMs": 4.860145498241764,
+        "meanMs": 5.321507312146423,
+        "p95Ms": 8.759549004025757
+      },
+      "inferenceHttpMs": {
+        "n": 16,
+        "medianMs": 12.006725000217557,
+        "meanMs": 12.605890937731601,
+        "p95Ms": 16.81887499988079
+      },
+      "contextMs": {
+        "n": 16,
+        "medianMs": 10.588453999720514,
+        "meanMs": 10.93537868768908,
+        "p95Ms": 14.374555999413133
+      }
+    }
+  ]
+}

@@ -1,7 +1,8 @@
+import { Phase6Ledger, Phase6Models, ResearchChart } from "./research";
 import { useEffect,useState } from "react";
 import { ArrowRight, ChartNoAxesCombined, CircleDot, Database, FileKey2, Fingerprint, Network, ShieldAlert, Workflow } from "lucide-react";
 import { z } from "zod";
-import { queryString,useAuth,useRead } from "./api";
+import { queryString,useRead } from "./api";
 import { alert,dependencies,event,ledger,metrics,page } from "./contracts";
 import { bank,date,label,short } from "./format";
 import { CopyId,Data,Empty,Notice,Pager,Panel,Pill,Table } from "./ui";
@@ -61,21 +62,6 @@ export function LedgerExplorer({query}:{query:string}){
     </Panel><p className="meta">Open a payment to verify its bank reports, inspect assessments, and test a modified report copy.</p>
   </>;
 }
-const chartLabels:Record<string,string>={"model-comparison":"Model comparison","confusion-matrices":"Confusion matrices","precision-recall":"Precision–recall curves",
-  "roc":"ROC curves","graph-feature-importance":"Graph model feature importance"};
-function ResearchChart({name}:{name:string}){
-  const {session}=useAuth(),[src,setSrc]=useState(""),[error,setError]=useState(false);
-  useEffect(()=>{
-    const control=new AbortController();
-    let url="";
-    void fetch("/api/research/charts/"+encodeURIComponent(name),{headers:{Authorization:"Bearer "+session!.token},redirect:"error",signal:control.signal})
-      .then(r=>{if(!r.ok)throw new Error();return r.blob();}).then(blob=>{if(!control.signal.aborted){url=URL.createObjectURL(blob);setSrc(url);}})
-      .catch(()=>{if(!control.signal.aborted)setError(true);});
-    return ()=>{control.abort();if(url)URL.revokeObjectURL(url);};
-  },[name,session]);
-  return <Panel title={chartLabels[name]??name}>{error?<Empty message="Chart unavailable."/>:src?
-    <img className="research-figure" src={src} alt={chartLabels[name]??name}/>:<div className="skeleton" role="status" aria-label="Loading chart"><i/><i/><i/></div>}</Panel>;
-}
 export function Analytics(){
   const query=useRead("/research/metrics",metrics),model=useRead("/system/dependencies",dependencies,{poll:30000});
   const a=query.data,graph=a?.models.find(m=>m.schema==="temporal-graph-v1"),test=a?.panels.test;
@@ -102,6 +88,7 @@ export function Analytics(){
           <div className="bar-track"><i className="bar-blue" style={{width:value*100+"%"}}/></div></div>)}</div></Panel></div>
       <div className="split even">{a.charts.filter(name=>["confusion-matrices","precision-recall","roc"].includes(name)).map(name=><ResearchChart key={name} name={name}/>)}</div>
     </>}</Data>
+    <Phase6Models/>
   </>;
 }
 const healthState=(value:string|null|undefined)=>value==="up"?"Online":value==="down"||value==="unavailable"?"Unavailable":"UNKNOWN";
@@ -143,6 +130,7 @@ export function Health(){
       </>:<p className="meta">Detailed worker counts require a reviewer credential.</p>}
     </div></Panel></div>
     <p className="meta">Services observed {date(data?.observedAt)}.</p>
+    <Phase6Ledger/>
   </>;
 }
 export const demoStatus=z.object({enabled:z.boolean(),busy:z.boolean(),cooldownSeconds:z.number()});

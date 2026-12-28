@@ -10,6 +10,7 @@ import type { Principal, Role } from "./http-auth.js";
 import { checkpoint } from "./projection.js";
 import { decision, digest, id, identifier, paise, payment, positivePaise, reason, score, state, timestamp } from "./records.js";
 import type { Account, Payment } from "./records.js";
+import { attachResearch } from "./research.js";
 import { attachDashboard } from "./dashboard.js";
 import { attachDashboardDemo } from "./dashboard-demo.js";
 import { attachMlReads } from "./ml-routes.js";
@@ -183,6 +184,7 @@ export function createApi({ pool, env, readCommitCode }: ApiOptions) {
 
   attachMlReads(api, pool, visiblePayment);
   attachDashboard(api,pool);
+  attachResearch(api);
   attachDashboardDemo(api,pool,env);
 
   function write(path: string, role: Role, transaction: string,

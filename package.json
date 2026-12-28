@@ -41,6 +41,8 @@
     "test:phase4b": "npm run build --workspace @ledgershield/backend && node --env-file=.env --env-file=.env.phase3 --env-file=.env.ml --test tests/phase4b/*.test.mjs",
     "test:frontend": "node --experimental-strip-types tests/dashboard/format.test.mjs",
     "test:browser": "node --env-file=.env.phase3 node_modules/@playwright/test/cli.js test",
-    "dev:all": "node scripts/dev-dashboard.mjs"
+    "dev:all": "node scripts/dev-dashboard.mjs",
+    "benchmark:ledger": "node --env-file=.env --env-file=.env.phase3 scripts/benchmarks/ledger.mjs",
+    "test:research": "node tests/benchmarks/stats.test.mjs"
   }
 }

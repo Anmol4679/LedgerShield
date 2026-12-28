@@ -44,3 +44,7 @@ Phase 4B connects opt-in synthetic reservations to the pinned graph model throug
 ## Phase 5 browser dashboard
 
 Open [LedgerShield](http://127.0.0.1:5173) after startup. Use the [development guide](docs/development-setup.md#phase-5-dashboard) to bring up the local services, then follow the [teacher demo](docs/teacher-demo.md) for a live ML payment, separate bank reviews, report verification and screenshots. The [user guide](docs/frontend-user-guide.md) covers everyday navigation and role restrictions.
+
+## Phase 6 research evaluation
+
+The [Phase 6 report](docs/research/phase6/README.md) documents the local Fabric benchmark, independent synthetic ML holdout, ablations and validation threshold sweep. [Security evidence](docs/research/phase6/threat-model.md) and the [literature matrix](docs/research/phase6/literature.md) distinguish the proposed contribution from prior work. Open the recorded result panels under **ML Analytics** and **System Health**, or follow the [research teacher demo](docs/research/phase6/teacher-demo.md).
