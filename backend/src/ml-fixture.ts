@@ -9,6 +9,16 @@ import type { inferenceClient } from "./ml-inference.js";
 type Reply = { status: number; body: unknown };
 const validated = z.object({outcome:z.literal("VALID"),transactionId:digest});
 const indexedTip = z.object({caughtUp:z.literal(true),nextBlock:z.string().regex(/^\d+$/)});
+export interface DemoPlan {
+  id: string;
+  a: string;
+  b: string;
+  amount: string;
+  before: string[][];
+  bootstrapPayments: string[];
+  matchedPreflight: boolean;
+}
+
 interface FixtureOptions {
   pool: Pool;
   infer: ReturnType<typeof inferenceClient>;
@@ -16,10 +26,11 @@ interface FixtureOptions {
   until: <T>(check: () => Promise<T>, predicate: (value: T) => boolean) => Promise<T>;
   makeId: () => string;
   operation: (name: string, payload: object) => void;
+  beforeReservation?: (plan: DemoPlan) => Promise<void>;
 }
 const bootstrapDigest = createHash("sha256").update("explicit synthetic history bootstrap; no ML inference").digest("hex");
 
-export function mlFixture({pool,infer,api,until,makeId,operation}: FixtureOptions) {
+export function mlFixture({pool,infer,api,until,makeId,operation,beforeReservation}: FixtureOptions) {
   async function write(org: number, role: string, path: string, body: object) {
     const result = await api(org,role,path,body);
     if (result.status !== 201) throw new Error("Synthetic fixture write was not validated");
@@ -89,13 +100,15 @@ export function mlFixture({pool,infer,api,until,makeId,operation}: FixtureOption
     if (!selected && waitReservation) throw new Error("The pinned model did not identify a candidate on the requested side of the threshold");
     const amount = (selected ?? predictions[0]).amountPaise;
     const before = await balances(a,b);
+    const planned: DemoPlan = {id,a,b,amount,before,bootstrapPayments,matchedPreflight:Boolean(selected)};
+    await beforeReservation?.(planned);
     const tx = await write(1,"payment-operator","/payments",{
       paymentId:id,senderAccountId:a,receiverAccountId:b,amountPaise:amount,assessmentMode:"ml",
     });
     if (waitReservation) await waitStatus(id,"AWAITING_ASSESSMENTS");
     const reserved = waitReservation ? await balances(a,b) : undefined;
     if (reserved) assert.deepEqual(reserved, [[before[0][0],amount],before[1]]);
-    return {id,a,b,tx,amount,before,reserved,bootstrapPayments,matchedPreflight:Boolean(selected)};
+    return {...planned,tx,reserved};
   }
   return {plan,balances};
 }

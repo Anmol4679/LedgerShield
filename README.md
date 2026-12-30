@@ -180,20 +180,9 @@ If a service cannot bind its port, check the existing listener with `npm run che
 
 ## Browser demo
 
-Open `.env.phase3` privately in a local editor and paste the value for your role into the sign-in form.
+Open [LedgerShield](http://127.0.0.1:5173/) and paste the value of `LS_TOKEN_ORG1_PAYMENT_OPERATOR` from your local ignored `.env.phase3` file into the single **Demo access token** field. Select **Sign in**. The dashboard opens **Guided Demo**, which takes you from checking services through a normal payment, a suspicious hold, money-flow investigation, approval by both banks, a separate rejection, report verification, and the research comparison.
 
-| Session | Credential name in `.env.phase3` | Demo action |
-| --- | --- | --- |
-| Bank A payment operator | `LS_TOKEN_ORG1_PAYMENT_OPERATOR` | Prepare and initiate synthetic scenarios |
-| Bank A reviewer | `LS_TOKEN_ORG1_REVIEWER` | Inspect and review held payments |
-| Bank B reviewer | `LS_TOKEN_ORG2_REVIEWER` | Review as the other bank |
-
-1. Sign in as the Bank A operator and open **Live Demo**. Prepare **Normal ML-scored payment**, then open the payment to see its reservation, two attestations, reports, and Fabric outcome.
-2. Prepare **Suspicious payment review**. If the model places the payment on hold, open it in **Review Queue**. Approve as Bank A, confirm that the amount is still reserved, then approve as Bank B in a separate browser profile or private window.
-3. Prepare **Suspicious payment rejection**. On a held payment, reject as either participating bank and check that the reservation is released and the settled balances stay the same.
-4. Open a report on the payment detail page. Use **Verify report** and **Test modified copy** to see the original hash verify and the altered copy fail.
-
-The demo shows the actual model score and Fabric decision for every run. For the full walkthrough and screenshots, see the [teacher demo guide](docs/teacher-demo.md).
+Use the same tab to switch roles when prompted. Bank A’s reviewer uses `LS_TOKEN_ORG1_REVIEWER` and Bank B’s reviewer uses `LS_TOKEN_ORG2_REVIEWER`. Your progress stays in the tab when you sign out, while the access token stays in memory only. Open **Advanced Dashboard** for the full workspace. The [teacher demo guide](docs/teacher-demo.md) has exact steps, a private credential lookup, and screenshots.
 
 ## Research results
 

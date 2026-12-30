@@ -1,3 +1,4 @@
+import { hashCanonical, modifiedCanonical } from "./report-verification";
 import { useState } from "react";
 import { ArrowLeft, ArrowRight, Check, Clock3, Fingerprint, Network } from "lucide-react";
 import { useAuth,useRead,ApiError } from "./api";
@@ -15,10 +16,6 @@ export function Gauge({score}:{score:number}){
     <div className="gauge-label"><span>0</span><span>60 threshold</span><span>100</span></div>
   </div>;
 }
-async function hashCanonical(value:string){
-  const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value));
-  return Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,"0")).join("");
-}
 function Verification({value}:{value:Report}){
   const [result,setResult]=useState<{hash:string;match:boolean;copy:boolean}|null>(null);
   const [error,setError]=useState("");
@@ -26,8 +23,7 @@ function Verification({value}:{value:Report}){
   async function check(copy:boolean){
     if(!original||!onChain)return;
     try{
-      let text=original;
-      if(copy){const changed=JSON.parse(original);changed[3]=(Number(changed[3])+1)%10001;text=JSON.stringify(changed);}
+      const text=copy?modifiedCanonical(original):original;
       const hash=await hashCanonical(text);
       setResult({hash,match:hash===onChain&&(copy||value.verification==="VERIFIED"),copy});setError("");
     }catch{setError("The canonical report could not be verified.");}

@@ -44,7 +44,9 @@ try {
       GRANT INSERT ON ledger_blocks, ledger_transactions, ledger_events, ledger_state_writes,
         indexer_checkpoints, accounts, payments, risk_assessments, review_decisions, fraud_alerts TO ledgershield_indexer;
       GRANT UPDATE ON accounts, payments, indexer_checkpoints, fraud_alerts TO ledgershield_indexer;
+      GRANT INSERT, UPDATE ON indexer_heartbeat TO ledgershield_indexer;
       GRANT USAGE ON SCHEMA ledgershield_offchain TO ledgershield_api;
+      GRANT SELECT, INSERT, UPDATE ON ledgershield_offchain.browser_demo_runs TO ledgershield_api;
       GRANT SELECT, INSERT ON ledgershield_offchain.assessment_reports TO ledgershield_api;
       GRANT SELECT, INSERT, UPDATE ON ledgershield_offchain.api_submissions TO ledgershield_api;
       GRANT SELECT, INSERT ON ledgershield_offchain.assessment_enrollments, ledgershield_offchain.ml_prepared_reports TO ledgershield_api;

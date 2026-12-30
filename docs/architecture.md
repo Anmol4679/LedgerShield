@@ -128,3 +128,11 @@ The checkpoint and the matching reservation hash establish the indexed prefix bo
 Vite serves the local React application and proxies API traffic to loopback Express. Authentication binds a memory-only browser credential to a server-derived bank and role. Every write still uses the CA-enrolled signer assigned by Express and the unchanged Fabric contract. The dashboard polls relevant views, distinguishes validated commits from indexed state, and reconciles ambiguous writes with their original idempotency key.
 
 The visual graph is bounded and linked to individual settled transfers. Reservation-time investigation reads a participant-visible subset of the worker’s consortium-authorized snapshot. Frontend tamper verification hashes a copy of canonical report bytes and leaves the report store untouched. The health display probes both peer endpoints, the projection, and the FastAPI model endpoint independently. The Browser Demo uses a narrowly scoped operator-only preparation route. Review decisions remain exclusively in the authenticated reviewer workflow.
+
+## Guided demo boundary
+
+Guided Demo is the default workspace. Advanced Dashboard keeps the existing modules and bank-scoped reads. The sign-in response identifies the principal. The browser stores only run references, retry counters, and the current step in its tab session. Every review is validated independently using the reviewer identity for the signed-in bank.
+
+The `browser_demo_runs` table links one request UUID to a synthetic fixture. It preserves the account baseline captured before reservation and the resulting reference. Payment status and current balances are read from the valid-block projection. A participating reviewer can read only the exact synthetic fixture pair using the run reference. Actual settlement, review, and rejection continue through the existing Fabric transaction APIs. A fresh run creates new synthetic identities for the accounts and preserves ledger history.
+
+The guided system check combines PostgreSQL reachability, a Fabric Gateway observation, the indexer's projection checkpoint and heartbeat, the worker's heartbeat, and FastAPI model availability. A fresh worker heartbeat describes liveness. Individual assessment outcomes remain visible through the committed payment and report endpoints.

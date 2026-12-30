@@ -5,14 +5,15 @@ import type { Core,ElementDefinition } from "cytoscape";
 import { z } from "zod";
 import { useRead,queryString } from "./api";
 import { edge, payment } from "./contracts";
-import type { Edge } from "./contracts";
+import type { Edge, Payment } from "./contracts";
 import { bank,date,dayParam,rupees,short } from "./format";
 import { Data,DateFields,Empty,Notice,Panel,Pill } from "./ui";
 
 const historic=z.object({items:z.array(edge),cutoff:z.object({blockNumber:z.string(),transactionPosition:z.number()})});
 const current=z.object({items:z.array(edge),truncated:z.boolean()});
 type Selection={kind:"node"|"edge";id:string};
-export function FlowGraph({edges,selected,setSelected,candidate,path}:{edges:Edge[];selected:Selection|null;setSelected:(s:Selection|null)=>void;candidate?:string;path:string[]}){
+export function FlowGraph({edges,selected,setSelected,candidate,path,proposal}:{edges:Edge[];selected:Selection|null;
+  setSelected:(s:Selection|null)=>void;candidate?:string;path:string[];proposal?:Payment}){
   const mount=useRef<HTMLDivElement>(null),graph=useRef<Core|null>(null);
   function fit(){
     const cy=graph.current;
@@ -25,8 +26,17 @@ export function FlowGraph({edges,selected,setSelected,candidate,path}:{edges:Edg
     edges.forEach(e=>{
       for(const [id,msp] of [[e.senderAccountId,e.senderMSP],[e.receiverAccountId,e.receiverMSP]])nodes.set(id,{data:{id,msp,label:id.length>21?id.slice(0,6)+"…"+id.slice(-10):id}});
     });
-    return [...nodes.values(),...edges.map(e=>({data:{id:"edge:"+e.paymentId,label:rupees(e.amountPaise),source:e.senderAccountId,target:e.receiverAccountId}}))];
-  },[edges]);
+    if(proposal){
+      for(const [id,msp,label] of [[proposal.senderAccountId,proposal.senderMSP,"Sender · "+bank(proposal.senderMSP)],
+        [proposal.receiverAccountId,proposal.receiverMSP,"Receiver · "+bank(proposal.receiverMSP)]]) {
+        nodes.set(id,{classes:"demo-endpoint",data:{id,msp,label}});
+      }
+    }
+    const settled = edges.map(e=>({data:{id:"edge:"+e.paymentId,label:rupees(e.amountPaise),source:e.senderAccountId,target:e.receiverAccountId}}));
+    const proposed = proposal ? [{classes:"demo-proposal",data:{id:"edge:"+proposal.paymentId,label:"Candidate",
+      source:proposal.senderAccountId,target:proposal.receiverAccountId}}] : [];
+    return [...nodes.values(),...settled,...proposed];
+  },[edges,proposal]);
   useEffect(()=>{
     if(!mount.current)return;
     const cy=cytoscape({container:mount.current,elements,layout:{name:"cose",animate:false,randomize:false,padding:40},
@@ -36,6 +46,8 @@ export function FlowGraph({edges,selected,setSelected,candidate,path}:{edges:Edg
           "text-background-padding":"2px"}},
         {selector:'node[msp="Org2MSP"]',style:{"background-color":"#0b9a83","border-color":"#9de9df",color:"#127364","text-background-color":"#e5f9f5"}},
         {selector:"edge",style:{"curve-style":"bezier","target-arrow-shape":"triangle","target-arrow-color":"#7893b5","line-color":"#7893b5",width:1.8}},
+        {selector:".demo-endpoint",style:{"border-width":4,"border-color":"#234bbb","width":33,"height":33}},
+        {selector:".demo-proposal",style:{"line-style":"dashed","line-color":"#b87811","target-arrow-color":"#b87811","width":3}},
         {selector:".path",style:{"line-color":"#2f72ee","target-arrow-color":"#2f72ee",width:3}},
         {selector:":selected",style:{"border-width":4,"border-color":"#ed9d2c","line-color":"#dd8b20","target-arrow-color":"#dd8b20"}},
       ]});
@@ -49,8 +61,9 @@ export function FlowGraph({edges,selected,setSelected,candidate,path}:{edges:Edg
     return ()=>{observer.disconnect();cy.destroy();graph.current=null;};
   },[elements,setSelected]);
   useEffect(()=>{
-    const cy=graph.current;if(!cy||!selected)return;
-    cy.elements().unselect();const element=cy.getElementById(selected.kind==="node"?selected.id:"edge:"+selected.id);
+    const cy=graph.current;if(!cy)return;
+    cy.elements().unselect();if(!selected)return;
+    const element=cy.getElementById(selected.kind==="node"?selected.id:"edge:"+selected.id);
     if(element.length)element.select();
   },[selected,elements]);
   useEffect(()=>{

@@ -28,3 +28,7 @@ The browser workspace presents bank-scoped accounts, payment initiation, ML-back
 ## Phase 6 evaluation
 
 The [research evaluation](research/phase6/README.md) records a bounded four-level Fabric workload, an independently seeded synthetic holdout, feature ablations, threshold sensitivity, and a threat model tied to new and earlier evidence. The research panels display the measured aggregates alongside the existing dashboard.
+
+## Phase 5B guided demonstration
+
+Use an eight-step default workflow for classroom demonstrations, with the original dashboard available in advanced mode. Recover fixture progress from indexed commits after reauthentication. Demonstrate independent bank reviews, a real rejection, and report hash verification alongside the recorded synthetic evaluation.

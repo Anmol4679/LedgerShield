@@ -51,20 +51,68 @@ npm run dev:all
 
 Use existing services if they are already running. `npm run dev:all` checks the loopback Express and FastAPI listeners and starts or reuses Vite. It leaves the indexer and assessment worker under their own service terminals. If the projection is behind, wait for `npm run indexer:status` to show zero lag.
 
-## Walkthrough
+## Sign in
 
-1. Open [LedgerShield](http://127.0.0.1:5173) in three private sessions or separate profiles. Sign in as the Bank A payment operator and as a reviewer from each of the two banks. Obtain the configured credentials privately from the local demo administrator.
-2. In the Bank A operator session, open **Live Demo** and prepare **Normal ML-scored payment**. Synthetic bootstrap transfers are labeled separately. Open the resulting payment and inspect both committed bank attestations, report hashes and the final Fabric decision.
-3. Prepare **Suspicious payment review**. Open the indexed hold in **Review Queue**, inspect the historical graph, and compare it with the observed indicators.
-4. Approve as Bank A with a reason code. Show that the payment remains held. Open the same payment as Bank B, approve, and wait for the committed settled state. The operator’s scenario card shows before-and-latest balances for both demo accounts.
-5. Prepare **Suspicious payment rejection**. Reject as either participating reviewer with a reason code. Compare the final settled balances and released reservation with the before values.
-6. Open a verified bank report. Use **Verify report**, then **Test modified copy**. Copy the committed Fabric hash and the associated attestation transaction ID for audit.
-7. Open **ML Analytics** for the 3,000-payment independently seeded synthetic holdout. Discuss the false negatives at the operational threshold and the difference between offline evaluation and live scores.
-8. Open **System Health** to show separate peer observations, the chaincode definition, the indexer checkpoint, model metadata and worker status.
+Open [the local dashboard](http://127.0.0.1:5173/) and start as the **Bank A payment operator**. The form has one field, **Demo access token**. Open the ignored `.env.phase3` file privately in a local editor and paste only the configured value for your role. Click **Sign in**. The API identifies your bank and role.
 
-The model chooses actual scores. If the fixture falls on the unexpected side of the threshold, show the observed committed outcome and select another fixture after the cooldown. Browser preparation is serialized and limited to the local Bank A payment operator. Reviewer decisions use the normal reviewer API. A separate terminal-based outage scenario remains in `npm run demo:ml`; stop the ordinary worker before running that command.
+| When | Value to enter into **Demo access token** |
+| --- | --- |
+| Prepare any guided fixture | Value of `LS_TOKEN_ORG1_PAYMENT_OPERATOR` |
+| Record Bank A’s approval or rejection | Value of `LS_TOKEN_ORG1_REVIEWER` |
+| Record Bank B’s approval or rejection | Value of `LS_TOKEN_ORG2_REVIEWER` |
 
-## Screenshots
+For Advanced Dashboard, the Bank B payment operator uses `LS_TOKEN_ORG2_PAYMENT_OPERATOR`. The account administrators use `LS_TOKEN_ORG1_ACCOUNT_ADMIN` and `LS_TOKEN_ORG2_ACCOUNT_ADMIN`. Risk assessors use `LS_TOKEN_ORG1_RISK_ASSESSOR` and `LS_TOKEN_ORG2_RISK_ASSESSOR`. This local configuration has no separate auditor login.
+
+Open the file in a read-only editor from a private WSL terminal. In Nano, use **Ctrl+W** to find the variable in the table and **Ctrl+X** to exit.
+
+~~~bash
+nano --view .env.phase3
+~~~
+
+Enter the value in **Demo access token**. If you are projecting the screen, retrieve the value before sharing it. Keep using the same browser tab when the wizard asks you to switch roles. The sign-in clears the previous bearer token from memory and preserves the step and run references. A refresh prompts you to sign in again. Use the role shown for the current step, then choose **Resume demonstration**. To demonstrate with separate browser profiles, use **Advanced Dashboard → Live Demo** and open the same indexed payment in each reviewer’s **Review Queue**.
+
+## Guided walkthrough
+
+1. **System verification.** Select **Check System**. Continue when Fabric, PostgreSQL, Express, the FastAPI model, the indexer, and the assessment worker are online. Follow the message beside an unavailable service and check again.
+2. **Normal payment.** Select **Initiate normal payment**. Wait for the reservation, both scores, the Fabric decision, and updated balances. The displayed references open for copying.
+3. **Suspicious payment.** Select **Initiate suspicious payment**. Point out the 6,000 cutoff, both scores, the indicators and the compliance alert. A hold reserves funds and leaves the receiver’s settled balance intact.
+4. **Money flow visualization.** Select **Load historical graph**. The dashed arrow is the candidate. Select a historical edge to see the settled amount and timestamp. Use the controls to zoom, fit or reset.
+5. **Dual-bank approval.** Choose **Switch to Bank A reviewer**, sign in, and approve. Show that the reservation is still present. Switch to Bank B reviewer in the same tab and approve. Wait for Fabric’s settlement and the updated balances.
+6. **Payment rejection.** Switch back to the Bank A payment operator and select **Prepare rejection payment**. When held, switch to the required reviewer and reject. Compare the released reservation with the unchanged settled balances.
+7. **Blockchain integrity verification.** Select **Verify report and modified copy**. Compare the original and modified hashes with the committed digest. The change stays in the browser copy.
+8. **Research results and conclusion.** Compare the two models on the independent synthetic holdout. Discuss the missed suspicious payments and the recorded references in the summary. Select **Finish demonstration**.
+
+The model produces the displayed scores. If a suspicious fixture settles, show the observed result and use the fresh fixture action after cooldown. Synthetic bootstrap transfers are prepared through the existing fixture workflow and have synthetic manual attestations. Candidate payments use live inference. **Restart demonstration** starts a fresh guided session and keeps existing ledger records. **Advanced Dashboard** opens the full analytics, audit, and system modules at any time.
+
+For a separate outage exercise, use the documented terminal workflow `npm run demo:ml`. Pause the ordinary assessment worker first as described in the [development guide](development-setup.md#phase-4b-live-assessments).
+
+## Example from the verified browser run
+
+| Payment | Bank A and Bank B scores | Fabric result |
+| --- | --- | --- |
+| `syn-ml-0598dfd17c3841-pay` | 4,292 each | ₹200 settled. Bank A went from ₹4,000 to ₹3,800 and Bank B from ₹6,800 to ₹7,000. |
+| `syn-ml-fc55f207edff43-pay` | 7,350 each | ₹200 remained reserved after Bank A approved. Bank B’s approval settled the payment. |
+| `syn-ml-584825efdefd43-pay` | 7,350 each | Rejection released ₹200. Settled balances remained ₹4,200 and ₹3,790. |
+
+Both Fabric peers returned the listed outcomes, balances, and assessment hashes. The original report matched the assessment hash read from Fabric. The modified browser copy had a different SHA-256 digest. The final screen includes the transaction references. Run `npm run test:browser -- guided.spec.mjs` to generate fresh examples and record their full identifiers in the local `.phase5b/guided-live.json` file.
+
+## Guided screenshots
+
+| Screen | Live browser capture |
+| --- | --- |
+| System verification | [Laptop, light](screenshots/guided/01-verification-light.png) |
+| Normal payment | [Laptop, light](screenshots/guided/02-normal-light.png) |
+| Suspicious payment | [Laptop, light](screenshots/guided/03-suspicious-light.png) |
+| Historical graph | [Laptop, light](screenshots/guided/04-graph-light.png) |
+| First approval | [Laptop, light](screenshots/guided/05-review-light.png) |
+| Rejected payment | [Laptop, light](screenshots/guided/06-rejection-light.png) |
+| Integrity verification | [Laptop, dark](screenshots/guided/07-integrity-dark.png) |
+| Research results | [Laptop, dark](screenshots/guided/08-research-dark.png) |
+| Service check | [Phone, light](screenshots/guided/09-mobile-light.png) |
+| Controlled availability test | [Phone, dark](screenshots/guided/10-mobile-dark-unavailable.png) |
+| Report integrity | [Phone, dark](screenshots/guided/11-mobile-integrity-dark.png) |
+
+## Advanced Dashboard screenshots
 
 | Screen | Live screenshot |
 | --- | --- |

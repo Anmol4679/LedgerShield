@@ -25,7 +25,7 @@ export const event = z.object({...stamp,...position,eventPosition:number,event:t
 export const edge = z.object({...position,paymentId:text,senderAccountId:text,receiverAccountId:text,senderMSP:org,receiverMSP:org,
   amountPaise:whole,settledAt:text});
 export const report = z.object({msp:org,state:text,verification:z.enum(["VERIFIED","MISMATCH","UNAVAILABLE","AWAITING_COMMIT"]),
-  canonical:text.optional(),reportHash:hash.optional(),onChainReportHash:hash.nullable(),
+  canonical:text.optional(),reportHash:hash.optional(),onChainReportHash:hash.nullable(),assessmentTransactionId:hash.nullish(),
   contextDigest:hash.optional(),observedIndicators:z.array(text).optional(),errorCode:text.nullable(),
   featureValues:z.record(text,number).nullish(),featureMs:number.optional(),predictionMs:number.optional(),inferenceMs:number.optional(),contextMs:number.optional(),
   endToEndMs:z.union([text,number]).nullable(),report:z.object({score,featureSchemaVersion:text,modelVersion:text,modelDigest:hash,

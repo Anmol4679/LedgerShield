@@ -269,6 +269,20 @@ If Chromium cannot launch due to missing shared libraries, use `npx playwright i
 
 The browser suite leaves Fabric records in place. Run it separately from the Phase 4B demonstration and the Phase 3 regression, which reconciles a stable ledger tip. Use fresh synthetic IDs for repeats. The browser failure scenario intercepts a status request to exercise the UI; the Phase 4B live suite tests actual inference unavailability.
 
+## Guided demonstration
+
+Apply migration 005 with `npm run db:migrate` and restart the existing indexer and backend processes to enable the guided health and run lookups. The dashboard opens the guided flow at `/#/guided` after login. `/#/overview` retains direct access to the advanced view. The [teacher demo](teacher-demo.md) covers startup, the credential field, role switches, and the eight steps.
+
+Guided progress is per browser tab and contains step numbers, demo run UUIDs, and review retry counters. Sign in again after refresh. The backend uses the run UUID to recover the original reservation from indexed state. If a crash interrupted preparation before a candidate reservation could be validated, inspect the existing run before replacing it. Switching roles uses a new authenticated session and each decision still goes through Fabric.
+
+~~~bash
+export PLAYWRIGHT_BROWSERS_PATH="$PWD/.phase5/browsers"
+npm run test:browser -- guided.spec.mjs
+LS_CAPTURE_GUIDED=1 npm run test:browser -- guided.spec.mjs
+~~~
+
+The live journey creates fresh synthetic transfers. The availability UI test intercepts health responses to exercise degraded and unreachable states without stopping shared services. Screenshot capture writes to `docs/screenshots/guided`. The live test stores synthetic transaction references in the ignored `.phase5b/guided-live.json`.
+
 ## Phase 6 research runs
 
 Follow the [research reproduction commands](research/phase6/README.md#reproduce). Run the bounded ledger benchmark on the existing local test network during a quiet period, with the ordinary assessment worker running. Use a new output directory for each run. ML model fitting for Phase 6 occurs entirely offline after the timed ledger run. The dashboard reads the checked-in aggregate artifact snapshot and online service probes separately.

@@ -11,6 +11,7 @@ import { PaymentDetail } from "./payment-detail";
 const GraphPage=lazy(()=>import("./graph").then(module=>({default:module.GraphPage})));
 import { Alerts,Analytics,Health,LedgerExplorer } from "./audit";
 import { LiveDemo } from "./demo";
+import { GuidedDemo } from "./guided";
 import "./style.css";
 
 const groups=[
@@ -35,7 +36,7 @@ function Login({theme,setTheme}:{theme:string;setTheme:(value:string)=>void}){
     <label>Demo access token<input type="password" name="credential" required autoComplete="off" spellCheck={false} placeholder="Enter your access token"/></label>
     {error&&<Notice kind="error">{error}</Notice>}
     <button className="primary" disabled={busy}>{busy?"Validating credential…":"Sign in"} <ArrowRight size={17}/></button>
-    <div className="login-help"><CircleHelp size={17}/><span>For joint review, sign in with Bank A and Bank B reviewer credentials in separate browser windows.</span></div>
+    <div className="login-help"><CircleHelp size={17}/><span>For joint review, sign in with each bank’s reviewer credential. Use the same tab to retain the guided demo progress.</span></div>
   </form></div></main>;
 }
 function Theme({theme,setTheme}:{theme:string;setTheme:(value:string)=>void}){
@@ -44,13 +45,17 @@ function Theme({theme,setTheme}:{theme:string;setTheme:(value:string)=>void}){
 }
 function Shell({theme,setTheme}:{theme:string;setTheme:(value:string)=>void}){
   const {session,logout}=useAuth(), principal=session!.principal;
-  const [location,setLocation]=useState(window.location.hash.slice(1)||"/overview");
+  const [location,setLocation]=useState(window.location.hash.slice(1)||"/guided");
   const [collapsed,setCollapsed]=useState(false),[mobile,setMobile]=useState(false);
-  useEffect(()=>{const change=()=>{setLocation(window.location.hash.slice(1)||"/overview");setMobile(false);window.scrollTo(0,0);};
+  useEffect(()=>{const change=()=>{setLocation(window.location.hash.slice(1)||"/guided");setMobile(false);window.scrollTo(0,0);};
     window.addEventListener("hashchange",change);return()=>window.removeEventListener("hashchange",change);
   },[]);
   const [path,search]=location.split("?"),[,route="overview",id]=path.split("/");
-  const health=useRead("/ledger/status",ledger,{accept:[503],poll:20000});
+  const health=useRead("/ledger/status",ledger,{enabled:route!=="guided",accept:[503],poll:20000});
+  if(route==="guided") return <><header className="guide-top"><div>{brand()}</div>
+    <nav aria-label="Application modes"><span aria-current="page">Guided Demo</span><a className="button" href="#/overview">Advanced Dashboard <ArrowRight size={15}/></a></nav>
+    <Theme theme={theme} setTheme={setTheme}/><button type="button" className="icon-button" aria-label="Sign out" onClick={logout}><LogOut size={19}/></button>
+  </header><GuidedDemo/></>;
   const routeOptions=groups.flatMap(group=>[...group.items]);
   const active=routeOptions.find(r=>r[0]===route)?.[1]??"Workspace";
   const allowed=(key:string)=>key==="review"?principal.role==="reviewer":key==="demo"?principal.org===1&&principal.role==="payment-operator":true;
@@ -75,7 +80,7 @@ function Shell({theme,setTheme}:{theme:string;setTheme:(value:string)=>void}){
     {mobile&&<button aria-label="Close navigation" className="sidebar-overlay" onClick={()=>setMobile(false)}/>}
     <aside className="sidebar"><div className="sidebar-head">{brand()}<button className="sidebar-toggle" title="Toggle sidebar" aria-label="Toggle sidebar" onClick={()=>setCollapsed(!collapsed)}><PanelLeftClose size={18}/></button></div>
       <div className="bank-context"><Building2 size={19}/><div><strong>{bank(principal.msp)}</strong><small>{principal.msp}</small></div></div>
-      <nav aria-label="Main navigation">{groups.map(group=>{
+      <nav aria-label="Main navigation"><div className="nav-group mode-link"><a href="#/guided"><FlaskConical size={17}/><b>Guided Demo</b></a></div>{groups.map(group=>{
         const items=group.items.filter(([key])=>allowed(key));
         return items.length?<div className="nav-group" key={group.title}><span>{group.title}</span>{items.map(([key,label,Icon])=>
           <a href={"#/"+key} key={key} title={label} className={route===key?"active":""} aria-current={route===key?"page":undefined}><Icon size={17}/><b>{label}</b></a>)}</div>:null;
@@ -85,7 +90,7 @@ function Shell({theme,setTheme}:{theme:string;setTheme:(value:string)=>void}){
     <div className="workspace"><header className="toolbar">
       <div className="toolbar-left"><button className="icon-button mobile-toggle" aria-label="Open navigation" onClick={()=>setMobile(true)}><Menu size={21}/></button>
         {collapsed&&<button className="icon-button expand-sidebar" aria-label="Expand sidebar" onClick={()=>setCollapsed(false)}><Menu size={19}/></button>}
-        <nav className="breadcrumb" aria-label="Breadcrumb"><a href="#/overview">Workspace</a><ChevronRight size={14}/><span>{active}</span>{id&&<><ChevronRight size={14}/><span>{id==="new"?"New":"Details"}</span></>}</nav>
+        <nav className="breadcrumb" aria-label="Breadcrumb"><a href="#/overview">Advanced Dashboard</a><ChevronRight size={14}/><span>{active}</span>{id&&<><ChevronRight size={14}/><span>{id==="new"?"New":"Details"}</span></>}</nav>
       </div>
       <div className="toolbar-actions"><a className="service-indicator" href="#/health" aria-label="Fabric connectivity"><Pill value={health.data?.caughtUp===true?"Online":health.data?.caughtUp===false?"Degraded":"UNKNOWN"}/></a>
         <a className="icon-button" href="#/alerts" aria-label="Compliance alerts"><Bell size={19}/></a>

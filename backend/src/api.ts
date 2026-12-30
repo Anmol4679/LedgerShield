@@ -182,6 +182,29 @@ export function createApi({ pool, env, readCommitCode }: ApiOptions) {
     response.json({ byStatus: result.rows });
   });
 
+  api.get("/demo/health", async (_request,response) => {
+    const results = await Promise.allSettled([
+      indexStatus(pool),
+      pool.query<{fresh:boolean}>(`SELECT observed_at > now()-interval '20 seconds' AS fresh
+        FROM indexer_heartbeat WHERE channel=$1`, [CHANNEL]),
+      pool.query<{fresh:boolean}>(`SELECT heartbeat > now()-interval '30 seconds' AS fresh
+        FROM ledgershield_offchain.ml_worker_status WHERE channel=$1`, [CHANNEL]),
+      (async () => {
+        const result = await fetch("http://127.0.0.1:8000/v1/models", {signal:AbortSignal.timeout(2500),redirect:"error"});
+        if (!result.ok) return false;
+        const model = z.object({available:z.boolean(),modelDigest:digest.optional()}).parse(await result.json());
+        const pin = (env ?? process.env).LS_ML_TRUSTED_MODEL_SHA256;
+        return model.available && (pin === undefined || pin === model.modelDigest);
+      })(),
+    ]);
+    const [status,indexer,worker,inference] = results;
+    const current = status.status==="fulfilled" ? status.value : null;
+    response.json({express:true,postgres:current?.postgres==="up",fabric:current?.fabricGateway==="up",
+      indexer:indexer.status==="fulfilled" && indexer.value.rows[0]?.fresh===true && current?.caughtUp===true,
+      worker:worker.status==="fulfilled" && worker.value.rows[0]?.fresh===true,
+      inference:inference.status==="fulfilled" && inference.value===true});
+  });
+
   attachMlReads(api, pool, visiblePayment);
   attachDashboard(api,pool);
   attachResearch(api);

@@ -17,7 +17,7 @@ test("responsive layout and live evidence at desktop, tablet and phone widths",a
     ["/health","System Health","system-health"],
   ];
   await mkdir(".phase5/visual",{recursive:true});
-  await page.goto("/");
+  await page.goto("/#/overview");
   await page.getByLabel("Demo access token").fill(process.env.LS_TOKEN_ORG1_REVIEWER);
   await page.getByRole("button",{name:"Sign in",exact:true}).click();
   await expect(page.getByRole("heading",{name:"Overview",exact:true})).toBeVisible();

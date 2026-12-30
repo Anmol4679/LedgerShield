@@ -87,12 +87,14 @@ The dashboard keeps its bearer token in memory and retrieves the authenticated p
 | GET `/research/metrics` | Validated Phase 4A metrics from the configured local experiment run. |
 | GET `/research/charts/:name` | An allowlisted generated chart, served as an isolated image. |
 | GET `/demo/status` | Reports whether fixture preparation is enabled for the current principal and whether a cooldown applies. |
-| POST `/demo/scenarios` | Explicitly enabled Bank A operator only. Accepts `scenario` of `normal`, `review` or `rejection`. Returns fixture details and the validated reservation. |
-| GET `/demo/scenarios/:id/balances` | Bank A operator only. Returns both projected balances for a pair created by the active fixture process. |
+| GET `/demo/health` | Authenticated. Reports Express reachability, PostgreSQL, Fabric Gateway, a fresh and caught-up indexer, FastAPI model availability and a fresh worker heartbeat. |
+| POST `/demo/scenarios` | Explicitly enabled Bank A operator only. Accepts `scenario` of `normal`, `review` or `rejection`. The guided client supplies a UUID `Idempotency-Key`. Returns the validated reservation or HTTP 202 while the original request is pending. |
+| GET `/demo/runs/:key` | Bank A operator or an indexed fixture’s participating reviewer. Returns the preparation state, validated reservation reference if observed, and projected payment and fixture balances. The key is a UUID. |
+| GET `/demo/scenarios/:id/balances` | Bank A operator only. Returns both projected balances for the original synthetic fixture pair. |
 
 Payment lists also accept `sender` MSP and `sort=newest\|oldest\|amount`. Alert lists accept search, `status=resolved`, `minScore=6000\|8000`, and ordering. Newly created reports include an observed feature vector. The `ctx-observed-v2-` commitment extends the v1 JSON array with lexically sorted feature-name and value pairs. The canonical report retains its v1 shape. Earlier report hashes verify through their original commitment and have no stored feature vector.
 
-Demo preparation calls the existing authorized APIs for synthetic bootstrap and reservation. It accepts only a scenario enum, runs one fixture at a time, and applies a cooldown after every attempt. Balance lookups refer to a bounded cache of fixture account IDs. A failed fixture can leave valid partial bootstrap records. Search using the run identifier in the error response before starting a replacement.
+Demo preparation calls the existing authorized APIs for synthetic bootstrap and reservation. It accepts only a scenario enum, runs one fixture at a time, and applies a cooldown after every attempt. The off-chain preparation record binds the request key to one scenario and the exact synthetic accounts and candidate payment. Replaying the same key checks the original preparation. A different scenario with the same key returns HTTP 409. General account and payment reads retain their existing scope. Fixture balance access extends only to the two synthetic accounts for that run. These endpoints use indexed evidence and may lag a valid Fabric commit. A failed preparation may leave partial bootstrap records. Check the run with its original key and search by the run identifier before starting a replacement.
 
 ## Phase 6 research artifacts
 

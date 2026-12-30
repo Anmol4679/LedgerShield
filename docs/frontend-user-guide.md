@@ -9,7 +9,11 @@ Open [LedgerShield](http://127.0.0.1:5173). Sign in with the private local acces
 | Risk assessor | View payments and reports within the bank’s scope. The browser provides no manual score entry. |
 | Reviewer | Review a committed hold once per bank, inspect report integrity, and view worker detail. |
 
-All roles can read their bank’s authorized data. Separate browser profiles or a normal and private window can hold independent reviewer sessions.
+All roles can read their bank’s authorized data. Account creation, payment initiation, assessment submission, and review have separate role checks at the API and Fabric. The system gives no review authority through ordinary page access.
+
+## Choose a mode
+
+**Guided Demo** opens by default. Check services and follow the eight steps using the [teacher demo guide](teacher-demo.md). Use the same tab for reviewer role changes or when resuming after refresh. The progress contains only step and request references. **Advanced Dashboard** opens the full workspace and supports independent reviewer sessions in separate browser profiles.
 
 ## Workspace
 
